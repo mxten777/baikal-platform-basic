@@ -4,12 +4,15 @@ import { Sparkles, Copy, Check, Loader2, History, Plus, FolderKanban, FileText, 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import SEOHead from '@/components/seo/SEOHead'
 import { useAIContent } from '@/features/ai-content/useAIContent'
-import type { AIChannel } from '@/features/ai-content/useAIContent'
+import type { AIChannel, AIContentForm } from '@/features/ai-content/useAIContent'
 import { getAIContentHistory, approveOutput, publishOutput, hideOutput, restoreOutput } from '@/features/ai-content/aiContentService'
-import type { AIHistoryRow } from '@/features/ai-content/aiContentService'
+import type { AIHistoryFilters as HistoryFilterValues, AIHistoryRow } from '@/features/ai-content/aiContentService'
+import BrandProductSource from '@/features/ai-content/BrandProductSource'
+import AIHistoryFilters from '@/features/ai-content/AIHistoryFilters'
+import { BRAND_PRODUCT_PURPOSES } from '@/features/ai-content/brandProductRequest'
 import { useAdminContents } from '@/features/contents/useContents'
 import { useAdminProjects } from '@/features/projects/useProjects'
-import type { AIContentSourceType, Content, Project } from '@/types/models'
+import type { Content, Project } from '@/types/models'
 import { formatDateShort } from '@/utils/date'
 
 const CHANNEL_OPTIONS: { value: AIChannel; label: string }[] = [
@@ -60,7 +63,12 @@ const SOURCE_LABEL: Record<string, string> = {
   direct:  '직접 입력',
   blog:    'Blog',
   project: '프로젝트',
+  brand_product: '브랜드·제품',
 }
+
+const PURPOSE_LABEL: Record<string, string> = Object.fromEntries(
+  [...PURPOSE_OPTIONS, ...BRAND_PRODUCT_PURPOSES].map(option => [option.value, option.label]),
+)
 
 const CHANNEL_LABEL: Record<string, string> = {
   instagram:  'Instagram',
@@ -104,6 +112,7 @@ export default function AdminAIContent() {
   const [actioningId, setActioningId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [showHidden, setShowHidden] = useState(false)
+  const [historyFilters, setHistoryFilters] = useState<HistoryFilterValues>({})
   const [hideConfirmRow, setHideConfirmRow] = useState<AIHistoryRow | null>(null)
 
   const queryClient = useQueryClient()
@@ -121,8 +130,8 @@ export default function AdminAIContent() {
   const projects: Project[] = projectsData ?? []
 
   const { data: historyData, isLoading: historyLoading, error: historyError } = useQuery({
-    queryKey: ['ai-content-history', showHidden],
-    queryFn: () => getAIContentHistory(showHidden),
+    queryKey: ['ai-content-history', showHidden, historyFilters],
+    queryFn: () => getAIContentHistory(showHidden, historyFilters),
     enabled: tab === 'history',
   })
   const history: AIHistoryRow[] = historyData ?? []
@@ -180,7 +189,7 @@ export default function AdminAIContent() {
     }
   }
 
-  function handleSourceTypeChange(st: AIContentSourceType) {
+  function handleSourceTypeChange(st: AIContentForm['sourceType']) {
     setField('sourceType', st)
     setField('selectedContent', null)
     setField('selectedProject', null)
@@ -311,10 +320,11 @@ export default function AdminAIContent() {
     </div>
   )
 
-  const sourceTypes: { value: AIContentSourceType; label: string; icon: React.ElementType }[] = [
+  const sourceTypes: { value: AIContentForm['sourceType']; label: string; icon: React.ElementType }[] = [
     { value: 'direct',  label: '직접 입력', icon: FileText },
     { value: 'blog',    label: 'Blog',      icon: FileText },
     { value: 'project', label: '프로젝트',  icon: FolderKanban },
+    { value: 'brand_product', label: '브랜드·제품', icon: FolderKanban },
   ]
 
   return (
@@ -364,10 +374,13 @@ export default function AdminAIContent() {
               {/* 원본 선택 */}
               <div>
                 <Label>원본</Label>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {sourceTypes.map(st => (
                     <button
                       key={st.value}
+                      type="button"
+                      aria-pressed={form.sourceType === st.value}
+                      disabled={isLoading || isSaving}
                       onClick={() => handleSourceTypeChange(st.value)}
                       className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium border transition-all ${
                         form.sourceType === st.value
@@ -533,6 +546,10 @@ export default function AdminAIContent() {
                 </>
               )}
 
+              {form.sourceType === 'brand_product' && (
+                <BrandProductSource channel={form.channel} tone={form.tone} additionalInstruction={form.additionalInstruction} />
+              )}
+
               {/* 채널 + 브랜드 */}
               <div>
                 <Label>채널 선택</Label>
@@ -558,7 +575,7 @@ export default function AdminAIContent() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {form.sourceType !== 'brand_product' && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label>브랜드</Label>
                   <input
@@ -579,11 +596,11 @@ export default function AdminAIContent() {
                     maxLength={200}
                   />
                 </div>
-              </div>
+              </div>}
 
               {/* 목적 + 톤 */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {form.sourceType !== 'brand_product' && <div>
                   <Label>목적</Label>
                   <select
                     className="admin-input w-full"
@@ -594,7 +611,7 @@ export default function AdminAIContent() {
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
                   </select>
-                </div>
+                </div>}
                 <div>
                   <Label>톤</Label>
                   <select
@@ -642,13 +659,13 @@ export default function AdminAIContent() {
                     setActionError(null)
                     void generate()
                   }}
-                  disabled={isLoading || isSaving || hasUnsavedEdits}
+                  disabled={isLoading || isSaving || hasUnsavedEdits || form.sourceType === 'brand_product'}
                   className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition-all hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
                     <><Loader2 size={16} className="animate-spin" /> 생성 중...</>
                   ) : (
-                    <><Sparkles size={16} /> AI 콘텐츠 생성</>
+                    <><Sparkles size={16} /> {form.sourceType === 'brand_product' ? 'AI 연동 준비 중' : 'AI 콘텐츠 생성'}</>
                   )}
                 </button>
                 {(result || error) && (
@@ -683,6 +700,8 @@ export default function AdminAIContent() {
                 <p className="text-sm text-red-400">{actionError}</p>
               </div>
             )}
+            <AIHistoryFilters filters={historyFilters} onChange={setHistoryFilters} />
+            <p className="px-5 pt-3 text-xs text-white/60">브랜드·제품 필터는 연결 ID가 저장된 이력에만 적용됩니다. 기존 이력은 전체 조회에서 확인하세요.</p>
             {/* 숨김 콘텐츠 보기 토글 */}
             <div className="flex items-center justify-end px-5 pt-4 pb-2">
               <button
@@ -706,10 +725,11 @@ export default function AdminAIContent() {
               <div className="py-16 text-center text-sm text-white/20">생성 이력이 없습니다</div>
             ) : (
               <>
-              <table className="hidden md:table w-full text-sm">
+              <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-white/[0.06]">
-                    {['제목', '원본 유형', '채널', '상태', '생성일', ''].map(h => (
+                    {['제목', '원본 유형', '브랜드', '채널', '목적', '상태', '생성일', ''].map(h => (
                       <th key={h} className="px-5 py-3 text-left text-[11px] font-semibold tracking-widest text-white/20 uppercase">
                         {h}
                       </th>
@@ -731,8 +751,12 @@ export default function AdminAIContent() {
                         {row.ai_content ? SOURCE_LABEL[row.ai_content.source_type] ?? row.ai_content.source_type : '—'}
                       </td>
                       <td className="px-5 py-3 text-white/40">
+                        {row.ai_content?.brand || '—'}
+                      </td>
+                      <td className="px-5 py-3 text-white/40">
                         {CHANNEL_LABEL[row.channel] ?? row.channel}
                       </td>
+                      <td className="px-5 py-3 text-white/40">{PURPOSE_LABEL[row.purpose] ?? row.purpose}</td>
                       <td className="px-5 py-3">
                         <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
                           row.status === 'published'
@@ -802,6 +826,7 @@ export default function AdminAIContent() {
                   })}
                 </tbody>
               </table>
+              </div>
 
               {/* 모바일 카드 목록 — md 미만에서만 표시 */}
               <div className="md:hidden divide-y divide-white/[0.04]">
@@ -820,6 +845,10 @@ export default function AdminAIContent() {
                           : '—'}
                         {' · '}
                         {CHANNEL_LABEL[row.channel] ?? row.channel}
+                        {' · '}
+                        {row.ai_content?.brand || '브랜드 미지정'}
+                        {' · '}
+                        {PURPOSE_LABEL[row.purpose] ?? row.purpose}
                       </p>
                       <p className="text-xs text-white/25 mb-3">{formatDateShort(row.created_at)}</p>
                       <div className="flex items-center justify-between gap-2">

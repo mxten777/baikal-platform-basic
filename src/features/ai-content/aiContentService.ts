@@ -76,22 +76,37 @@ export interface AIHistoryRow {
     title: string
     source_type: string
     content_kind: string
+    brand: string
+    brand_id: string | null
+    product_service_id: string | null
   } | null
 }
 
-export async function getAIContentHistory(showHidden = false): Promise<AIHistoryRow[]> {
+export interface AIHistoryFilters {
+  brandId?: string
+  productServiceId?: string
+  channel?: string
+  purpose?: string
+}
+
+export async function getAIContentHistory(showHidden = false, filters: AIHistoryFilters = {}): Promise<AIHistoryRow[]> {
+  const contentJoin = filters.brandId || filters.productServiceId ? 'ai_contents!inner' : 'ai_contents'
   let query = supabase
     .from('ai_content_outputs')
     .select(`
       id, channel, purpose, status, output_text, edited_text, created_at,
       published_content_id, hidden_from_status,
-      ai_content:ai_contents(id, title, source_type, content_kind)
+      ai_content:${contentJoin}(id, title, source_type, content_kind, brand, brand_id, product_service_id)
     `)
     .order('created_at', { ascending: false })
     .limit(50)
   if (!showHidden) {
     query = query.neq('status', 'hidden')
   }
+  if (filters.brandId) query = query.eq('ai_content.brand_id', filters.brandId)
+  if (filters.productServiceId) query = query.eq('ai_content.product_service_id', filters.productServiceId)
+  if (filters.channel) query = query.eq('channel', filters.channel)
+  if (filters.purpose) query = query.eq('purpose', filters.purpose)
   const { data, error } = await query
   if (error) throw error
   return (data ?? []) as unknown as AIHistoryRow[]

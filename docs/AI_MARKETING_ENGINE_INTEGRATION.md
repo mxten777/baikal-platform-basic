@@ -141,6 +141,62 @@ npx eslint src\features\ai-content\useAIContent.ts src\features\ai-content\aiCon
   결과를 자르거나 재생성하지 않으며, 브라우저에서 계산할 수 없으면 직접 확인하도록 안내한다.
   이력에서 열거나 입력 폼의 채널을 바꿔도 결과 자체의 채널을 기준으로 검사한다.
 
+### STEP 7-A 준비 구조와 STEP 7-B 연동 조건
+
+브랜드·제품 원본은 선택 및 요청 미리보기만 가능하며 생성 버튼과 Hook 모두 전송을 차단한다.
+기존 API 요청 계약은 변경하지 않았다. 미리보기는 기존 API에 보낼 수 있는 요청이 아니다.
+
+```json
+{
+  "source_type": "brand_product",
+  "brand": {
+    "id": "brand-uuid",
+    "customer_id": "optional-customer-uuid",
+    "name_ko": "브랜드명",
+    "name_en": "optional",
+    "tone_guidelines": "optional",
+    "cautions": "optional",
+    "official_sources": "optional",
+    "official_information": { "description": "출처가 등록된 정보" }
+  },
+  "product_service": {
+    "id": "product-uuid",
+    "name": "제품명",
+    "kind": "cosmetic",
+    "cautions": "optional",
+    "official_sources": "optional",
+    "verified_on": "2026-01-01",
+    "official_information": { "ingredients": "확인된 성분" }
+  },
+  "channel": "instagram",
+  "purpose": "product_introduction",
+  "tone": "professional",
+  "language": "ko",
+  "audience": "optional",
+  "key_message": "optional",
+  "additional_instruction": "optional"
+}
+```
+
+- 제품 없이 브랜드 단독으로 구성 가능하며, 고객사 미지정 브랜드도 선택할 수 있다.
+  목적 코드는 `brand_awareness`, `product_introduction`, `conversion`, `engagement`,
+  `campaign_announcement`; 채널은 기존 6개 코드를 유지한다.
+- 브랜드 공식 상세는 출처가 있을 때만, 제품 공식 상세는 출처와 확인일이 모두 있을 때만
+  포함한다. 빈 값과 미확인 표시 값은 제외하고 제품 유형과 무관한 상세 필드는 제외한다.
+  관리자 작성 문체 지침과 금지·주의사항은 사실 주장과 별도로 포함한다.
+  출처 등록 자체가 각 필드의 사실성을 보증하지 않으므로 관리자가 원문과 권리를 확인해야 한다.
+  추가 요청사항과 직접 수정한 타깃·메시지도 관리자 검토 대상이다.
+- 기존 `ai_contents`에 nullable `brand_id`, `product_service_id`를 추가하고 복합 FK로
+  소속 관계를 보장한다. 기존 이력은 ID가 없어 전체 조회에서만 보이고, 새 연결 ID가 저장된
+  이력은 브랜드·제품·채널·목적으로 서버에서 필터링한다. 삭제 제한은 참조 이력을 보호한다.
+- STEP 7-B에서 Edge 인증·입력 검증과 브랜드/제품의 활성 및 소속 상태 재검증,
+  출처별 사실·관리 지침의 신뢰 경계, 길이 제한 및 엔진 필드 전달 계약을 구현해야 한다.
+  엔진은 구조화된 정보·금지 표현·목적·채널을 수용하고 미확인 사실을 생성하지 않아야 한다.
+  `ai_contents.source_type` CHECK에 새 값을 추가하고 원본 제약 및 선택 ID와 생성 당시
+  검증된 정보의 스냅샷 저장 방법을 설계해야 한다. 기존 원본·이력·응답과 호환해야 한다.
+- 엔진과 Edge의 계약·보안·Mock 테스트, 스냅샷/이력 검증 및 배포 순서가 완료되기 전에는
+  전송 차단을 해제하지 않는다. STEP 7-A에서는 실제 AI/OpenAI 호출을 수행하지 않는다.
+
 ### STEP 3 — 홈페이지 로컬 연동 범위
 
 - 관리자 UI와 Edge Function 변경은 로컬 Mock 회귀 테스트 및 화면 검증만 수행한다.

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import vm from 'node:vm'
 import ts from 'typescript'
+import { PGlite } from '@electric-sql/pglite'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const edgePath = `${root}supabase\\functions\\generate-marketing\\index.ts`
@@ -869,6 +870,11 @@ function pageHarness(hook, options = {}) {
       } }),
     },
     '@/components/seo/SEOHead': { default: 'SEOHead' },
+    '@/features/ai-content/BrandProductSource': { default: 'BrandProductSource' },
+    '@/features/ai-content/AIHistoryFilters': { default: 'AIHistoryFilters' },
+    '@/features/ai-content/brandProductRequest': loadModule(
+      `${root}src\\features\\ai-content\\brandProductRequest.ts`, {}, {},
+    ),
     '@/features/ai-content/useAIContent': { useAIContent: () => hook.render() },
     '@/features/ai-content/aiContentService': {
       getAIContentHistory: async () => history,
@@ -1014,4 +1020,110 @@ test('Hook loaded history uses original fallback and preserves an explicitly emp
   h.render().loadOutput({ id: 'id', output_text: 'original', edited_text: '', ai_content: null })
   assert.equal(h.render().editedText, '')
   assert.equal(h.render().hasUnsavedEdits, false)
+})
+
+test('STEP 7-A request only includes verified, type-relevant facts and preserves safety guidance', () => {
+  const { buildBrandProductRequest, brandProductDefaults } = loadModule(
+    `${root}src\\features\\ai-content\\brandProductRequest.ts`, {}, {},
+  )
+  const brand = { id: 'b', customer_id: null, active: true, name_ko: 'Brand', name_en: '',
+    sources: '', industry: 'unverified', target_audience: 'unverified',
+    marketing_messages: 'unverified', tone_guidelines: 'friendly', cautions: '가격 확인 필요' }
+  const product = { id: 'p', brand_id: 'b', active: true, kind: 'cosmetic', name: 'Product',
+    sources: 'official', verified_on: null, ingredients: 'unknown', cosmetic_effects: 'effect',
+    functions: 'not for cosmetics', target_customers: 'customers', marketing_messages: 'message',
+    cautions: '금지 표현' }
+  const input = { brand, product, channel: 'instagram', purpose: 'conversion', tone: 'friendly',
+    audience: '', keyMessage: '', additionalInstruction: ' instruction ' }
+  let request = buildBrandProductRequest(input)
+  assert.equal(request.brand.official_information, undefined)
+  assert.equal(request.brand.cautions, '가격 확인 필요')
+  assert.equal(request.brand.tone_guidelines, 'friendly')
+  assert.equal(request.product_service.cautions, '금지 표현')
+  assert.equal(request.product_service.official_information, undefined)
+  assert.equal(brandProductDefaults(brand, product).audience, '')
+  product.verified_on = '2026-01-01'
+  request = buildBrandProductRequest({ ...input, audience: 'custom audience', keyMessage: 'custom message' })
+  assert.equal(request.product_service.official_information.cosmetic_effects, 'effect')
+  assert.equal(request.product_service.official_information.ingredients, undefined)
+  assert.equal(request.product_service.official_information.functions, undefined)
+  assert.equal(request.audience, 'custom audience')
+  assert.equal(request.key_message, 'custom message')
+  assert.equal(brandProductDefaults(brand, product).audience, 'customers')
+  product.kind = 'solution'
+  request = buildBrandProductRequest(input)
+  assert.equal(request.product_service.official_information.functions, 'not for cosmetics')
+  assert.equal(request.product_service.official_information.cosmetic_effects, undefined)
+  assert.equal(buildBrandProductRequest({ ...input, product: null }).product_service, undefined)
+  assert.throws(() => buildBrandProductRequest({ ...input, product: { ...product, brand_id: 'other' } }), /활성/)
+  assert.throws(() => buildBrandProductRequest({ ...input, brand: { ...brand, active: false } }), /활성/)
+  assert.throws(() => buildBrandProductRequest({ ...input, product: { ...product, active: false } }), /활성/)
+})
+
+test('STEP 7-A creation is disabled in page and hook without losing existing output', async () => {
+  const h = hookHarness()
+  await h.configure({ title: 'title', body: 'source' }).generate()
+  h.configure({ sourceType: 'brand_product' })
+  const page = pageHarness(h)
+  assert.equal(page.button('AI 연동 준비 중').props.disabled, true)
+  assert.ok(page.nodes().some(node => node.type === 'BrandProductSource'))
+  await h.render().generate()
+  assert.equal(h.render().result, 'mock content')
+  assert.match(h.render().error, /준비 중/)
+  assert.equal(h.requests.length, 1)
+  assert.equal(h.saves.length, 2)
+})
+
+test('STEP 7-A history filters are applied to the server query before the limit', async () => {
+  const calls = []
+  const query = {
+    select(value) { calls.push(['select', value]); return this },
+    order(...args) { calls.push(['order', ...args]); return this },
+    limit(value) { calls.push(['limit', value]); return this },
+    eq(...args) { calls.push(['eq', ...args]); return this },
+    neq(...args) { calls.push(['neq', ...args]); return this },
+    then(resolve, reject) { return Promise.resolve({ data: [], error: null }).then(resolve, reject) },
+  }
+  const service = loadModule(servicePath, {}, {
+    '@/lib/supabase': { supabase: { from: () => query } },
+    '@/utils/slug': { toSlug: () => 'slug' },
+  })
+  await service.getAIContentHistory(false, {
+    brandId: 'b', productServiceId: 'p', channel: 'threads', purpose: 'conversion',
+  })
+  assert.match(calls[0][1], /ai_contents!inner/)
+  for (const pair of [['ai_content.brand_id', 'b'], ['ai_content.product_service_id', 'p'],
+    ['channel', 'threads'], ['purpose', 'conversion']]) {
+    assert.ok(calls.some(call => call[0] === 'eq' && call[1] === pair[0] && call[2] === pair[1]))
+  }
+  assert.ok(calls.some(call => call[0] === 'limit' && call[1] === 50))
+})
+
+test('STEP 7-A migration preserves old history and enforces brand-product relationships', async () => {
+  const db = new PGlite()
+  try {
+    await db.exec(`
+      CREATE TABLE public.brands (id uuid PRIMARY KEY);
+      CREATE TABLE public.product_services (id uuid PRIMARY KEY, brand_id uuid NOT NULL REFERENCES public.brands(id));
+      CREATE TABLE public.ai_contents (id uuid PRIMARY KEY);
+      CREATE TABLE public.ai_content_outputs (channel text, purpose text, created_at timestamptz);
+      ALTER TABLE public.ai_contents ENABLE ROW LEVEL SECURITY;
+      CREATE POLICY existing_admin ON public.ai_contents USING (true);
+      INSERT INTO public.brands VALUES ('00000000-0000-0000-0000-000000000001'), ('00000000-0000-0000-0000-000000000002');
+      INSERT INTO public.product_services VALUES ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001');
+      INSERT INTO public.ai_contents VALUES ('00000000-0000-0000-0000-000000000004');
+    `)
+    await db.exec(readFileSync(`${root}supabase\\migrations\\20261127000003_ai_brand_product_history.sql`, 'utf8'))
+    const old = await db.query('SELECT brand_id, product_service_id FROM public.ai_contents')
+    assert.equal(old.rows[0].brand_id, null)
+    assert.equal(old.rows[0].product_service_id, null)
+    const policy = await db.query("SELECT policyname FROM pg_policies WHERE tablename = 'ai_contents'")
+    assert.equal(policy.rows[0].policyname, 'existing_admin')
+    await assert.rejects(db.exec("UPDATE public.ai_contents SET product_service_id = '00000000-0000-0000-0000-000000000003'"))
+    await assert.rejects(db.exec("UPDATE public.ai_contents SET brand_id = '00000000-0000-0000-0000-000000000002', product_service_id = '00000000-0000-0000-0000-000000000003'"))
+    await db.exec("UPDATE public.ai_contents SET brand_id = '00000000-0000-0000-0000-000000000001', product_service_id = '00000000-0000-0000-0000-000000000003'")
+    await assert.rejects(db.exec("DELETE FROM public.product_services WHERE id = '00000000-0000-0000-0000-000000000003'"))
+  } finally {
+    await db.close()
+  }
 })

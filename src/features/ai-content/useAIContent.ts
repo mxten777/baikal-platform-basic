@@ -13,7 +13,7 @@ export type AIChannel =
   | 'reels'
 
 export interface AIContentForm {
-  sourceType: AIContentSourceType
+  sourceType: AIContentSourceType | 'brand_product'
   title: string
   body: string
   contentKind: string
@@ -128,6 +128,10 @@ export function useAIContent() {
     if (generationInFlight.current) return
 
     setError(null)
+    if (form.sourceType === 'brand_product') {
+      setError('브랜드·제품 기반 생성은 AI 엔진 연동 준비 중입니다.')
+      return
+    }
     setResult('')
     setOutputId(null)
     setOutputTitle('')
