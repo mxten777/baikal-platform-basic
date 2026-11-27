@@ -3,7 +3,7 @@ import { Outlet, NavLink } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import {
   LayoutDashboard, FileText, FolderKanban,
-  Image, LogOut, Tag, Menu, X, Globe2, Sparkles, Building2
+  Image, LogOut, Tag, Menu, X, Globe2, Sparkles, Building2, Package
 } from 'lucide-react'
 
 type NavEntry =
@@ -20,6 +20,7 @@ const navEntries: NavEntry[] = [
   { to: '/admin/tags',      label: '태그',      icon: Tag },
   { to: '/admin/ai-content', label: 'AI 콘텐츠', icon: Sparkles },
   { to: '/admin/customer-brands', label: '고객사·브랜드', icon: Building2 },
+  { to: '/admin/product-services', label: '제품·서비스', icon: Package },
   { type: 'section', label: '시스템' },
   { to: '/admin/external', label: '외부 콘텐츠', icon: Globe2 },
 ]
