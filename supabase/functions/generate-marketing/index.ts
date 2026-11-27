@@ -24,7 +24,9 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-const ALLOWED_CHANNELS = ['instagram', 'threads', 'naver_blog', 'reels']
+const ALLOWED_CHANNELS = [
+  'instagram', 'threads', 'naver_blog', 'website', 'press_release', 'reels',
+]
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -125,56 +127,73 @@ Deno.serve(async (req: Request) => {
 
   // ── Railway BAIKAL AI Engine 호출 ────────────────────────────────────────
   const aiUrl = `${BAIKAL_AI_URL.replace(/\/$/, '')}/marketing/generate`
-  const payload = {
+  const additionalInstruction = body.additional_instruction ?? ''
+  if (typeof additionalInstruction !== 'string') {
+    return jsonResponse(
+      { success: false, error: 'VALIDATION_ERROR', message: 'additional_instruction은 문자열이어야 합니다.' },
+      422,
+    )
+  }
+  const contentContext: { product_name?: string | null; content_kind?: string | null } = {}
+  for (const field of ['product_name', 'content_kind'] as const) {
+    const value = body[field]
+    if (value === undefined) continue
+    if (value === null) {
+      contentContext[field] = null
+      continue
+    }
+    if (typeof value !== 'string' || value.trim() === '' || Array.from(value).length > 200) {
+      return jsonResponse(
+        { success: false, error: 'VALIDATION_ERROR', message: `${field}는 공백이 아닌 200자 이하 문자열이어야 합니다.` },
+        422,
+      )
+    }
+    contentContext[field] = value.trim()
+  }
+  const audience = body.audience
+  if (audience !== undefined && audience !== null
+    && (typeof audience !== 'string' || Array.from(audience).length > 200)) {
+    return jsonResponse(
+      { success: false, error: 'VALIDATION_ERROR', message: 'audience는 200자 이하 문자열이어야 합니다.' },
+      422,
+    )
+  }
+  const payload: {
+    source_content: string
+    channel: string
+    purpose: unknown
+    tone: unknown
+    language: unknown
+    brand: unknown
+    audience?: string | null
+    additional_instruction: string
+    product_name?: string | null
+    content_kind?: string | null
+    output_format?: 'reels_script'
+  } = {
     source_content:         source_content.trim(),
     channel,
     purpose:                body.purpose               ?? 'promotion',
     tone:                   body.tone                  ?? 'professional',
     language:               body.language              ?? 'ko',
     brand:                  body.brand                 ?? 'BAIKAL',
-    additional_instruction: body.additional_instruction ?? '',
+    ...(audience !== undefined
+      ? { audience: typeof audience === 'string' ? audience.trim() : audience }
+      : {}),
+    additional_instruction: additionalInstruction,
+    ...contentContext,
   }
 
-  // Reels: Railway Pydantic이 허용하는 channel로 교체하고 대본 형식을 additional_instruction에 주입
+  // Reels 대본 형식은 Railway가 담당한다.
   if (channel === 'reels') {
     payload.channel = 'instagram'
-    const reelsInstruction = [
-      '다음 형식으로 Reels 영상 대본을 작성하세요. 마케팅 홍보 문구 대신 실제 영상 제작용 대본을 작성합니다.',
-      '',
-      'HOOK',
-      '(첫 3초에 시청자의 시선을 끌는 강렬한 문구)',
-      '',
-      'CONCEPT',
-      '(영상 전체 콘셉트 한 줄 요약)',
-      '',
-      'SCENES',
-      '',
-      'Scene 1',
-      '화면: (화면 연출 방식)',
-      '내레이션: (음성으로 읽을 텍스트)',
-      '자막: (화면에 표시할 텍스트)',
-      '',
-      'Scene 2',
-      '화면:',
-      '내레이션:',
-      '자막:',
-      '',
-      'Scene 3',
-      '화면:',
-      '내레이션:',
-      '자막:',
-      '',
-      'CAPTION',
-      '(Instagram 게시물 본문)',
-      '',
-      'HASHTAGS',
-      '(관련 해시태그)',
-      '',
-      'DURATION',
-      '(권장 영상 길이)',
-    ].join('\n')
-    payload.additional_instruction = reelsInstruction +
-      (payload.additional_instruction ? '\n\n' + payload.additional_instruction : '')
+    payload.output_format = 'reels_script'
+  }
+  if (Array.from(payload.additional_instruction).length > 1000) {
+    return jsonResponse(
+      { success: false, error: 'VALIDATION_ERROR', message: 'additional_instruction은 1,000자를 초과할 수 없습니다.' },
+      422,
+    )
   }
 
   console.log(`generate-marketing: 요청 시작 channel=${channel} user=${user.id}`)

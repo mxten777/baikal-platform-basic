@@ -128,22 +128,38 @@ test('Edge legacy defaults and transparent success response', async () => {
   assert.equal(result.headers.get('Access-Control-Allow-Origin'), '*')
 })
 
-for (const channel of ['instagram', 'threads', 'naver_blog', 'reels']) {
+for (const channel of ['instagram', 'threads', 'naver_blog', 'website', 'press_release', 'reels']) {
   test(`Edge context/custom settings and no injected instructions: ${channel}`, async () => {
     const h = edgeHarness()
     const input = {
       source_content: ' product source ', channel, product_name: ' product title ',
       content_kind: ' PRODUCT ', purpose: 'education', tone: 'friendly',
-      language: 'en', brand: 'ADELIO', additional_instruction: ' user instruction ',
+      language: 'en', brand: 'ADELIO', audience: ' New customers ',
+      additional_instruction: ' user instruction ',
     }
     assert.equal((await h.request(input)).status, 200)
     assert.deepEqual(h.calls[0], {
       ...input, source_content: 'product source', product_name: 'product title',
-      content_kind: 'PRODUCT',
+      content_kind: 'PRODUCT', audience: 'New customers',
       ...(channel === 'reels' ? { channel: 'instagram', output_format: 'reels_script' } : {}),
     })
   })
 }
+
+test('Edge forwards optional audience, accepts null, and rejects invalid values before engine call', async () => {
+  for (const audience of [null, '']) {
+    const h = edgeHarness()
+    assert.equal((await h.request({ source_content: 'source', channel: 'website', audience })).status, 200)
+    assert.equal(h.calls[0].audience, audience)
+  }
+  for (const audience of [123, false, [], {}, 'x'.repeat(201)]) {
+    const h = edgeHarness()
+    const result = await h.request({ source_content: 'source', channel: 'press_release', audience })
+    assert.equal(result.status, 422)
+    assert.equal(result.body.error, 'VALIDATION_ERROR')
+    assert.equal(h.calls.length, 0)
+  }
+})
 
 test('Edge permits null and independently optional context fields', async () => {
   for (const context of [
@@ -292,6 +308,7 @@ test('Edge engine errors remain explicit without non-429 retries', async () => {
 
 function hookHarness(options = {}) {
   const states = []
+  const refs = []
   let cursor = 0
   const requests = []
   const saves = []
@@ -302,6 +319,7 @@ function hookHarness(options = {}) {
       assert.equal(init.method, 'POST')
       assert.equal(init.headers.Authorization, 'Bearer mock-jwt')
       requests.push(JSON.parse(init.body))
+      if (options.fetchGate) await options.fetchGate
       if (options.edge) {
         const result = await options.edge.request(requests.at(-1))
         return new Response(JSON.stringify(result.body), { status: result.status })
@@ -316,6 +334,11 @@ function hookHarness(options = {}) {
         return [states[index], value => {
           states[index] = typeof value === 'function' ? value(states[index]) : value
         }]
+      },
+      useRef(initial) {
+        const index = cursor++
+        if (!(index in refs)) refs[index] = { current: initial }
+        return refs[index]
       },
     },
     '@/lib/supabase': { supabase: { auth: { async getSession() {
@@ -456,13 +479,14 @@ test('Non-RSS Blog without a body retains the existing title/summary request', a
   assert.equal(h.render().error, null)
 })
 
-for (const channel of ['instagram', 'threads', 'naver_blog', 'reels']) {
+for (const channel of ['instagram', 'threads', 'naver_blog', 'website', 'press_release', 'reels']) {
   test(`Hook -> Edge product context and unchanged saves: ${channel}`, async () => {
     const edge = edgeHarness()
     const h = hookHarness({ edge })
     await h.configure({
       title: ' product name ', body: ' product source ', contentKind: 'product',
       channel, brand: 'ADELIO', purpose: 'education', tone: 'friendly',
+      audience: ' New customers ',
       additionalInstruction: 'Keep the source facts unchanged.',
     }).generate()
     assert.equal(h.render().error, null)
@@ -471,8 +495,10 @@ for (const channel of ['instagram', 'threads', 'naver_blog', 'reels']) {
     assert.equal(h.requests[0].product_name, 'product name')
     assert.equal(h.requests[0].content_kind, 'product')
     assert.equal(h.requests[0].additional_instruction, 'Keep the source facts unchanged.')
+    assert.equal(h.requests[0].audience, 'New customers')
     assert.equal(edge.calls[0].additional_instruction, 'Keep the source facts unchanged.')
     assert.equal(edge.calls[0].brand, 'ADELIO')
+    assert.equal(edge.calls[0].audience, 'New customers')
     assert.equal(edge.calls[0].channel, channel === 'reels' ? 'instagram' : channel)
     assert.deepEqual(h.saves, [
       { table: 'ai_contents', input: {
@@ -486,6 +512,66 @@ for (const channel of ['instagram', 'threads', 'naver_blog', 'reels']) {
     ])
   })
 }
+
+test('Hook sends the default BAIKAL brand explicitly and omits an empty audience', async () => {
+  const h = hookHarness()
+  await h.configure({ title: 'title', body: 'source' }).generate()
+  assert.equal(h.requests[0].brand, 'BAIKAL')
+  assert.equal(Object.hasOwn(h.requests[0], 'audience'), false)
+  assert.equal(h.saves[0].input.brand, 'BAIKAL')
+})
+
+test('Hook prevents a second generation while the first request is pending', async () => {
+  let releaseFetch
+  const fetchGate = new Promise(resolve => { releaseFetch = resolve })
+  const h = hookHarness({ fetchGate })
+  const hook = h.configure({ title: 'title', body: 'source' })
+  const first = hook.generate()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(h.requests.length, 1)
+  const second = hook.generate()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(h.requests.length, 1)
+  releaseFetch()
+  await Promise.all([first, second])
+  assert.equal(h.requests.length, 1)
+  assert.equal(h.saves.filter(save => save.table === 'ai_contents').length, 1)
+})
+
+test('Page offers all supported channels with the matching estimated output length', () => {
+  const h = hookHarness()
+  const page = pageHarness(h)
+  for (const [label, channel, estimate] of [
+    ['Instagram', 'instagram', '300~500자'],
+    ['Threads', 'threads', '200~400자'],
+    ['네이버 블로그', 'naver_blog', '1,500~2,500자'],
+    ['웹사이트', 'website', '800~1,500자'],
+    ['보도자료', 'press_release', '1,000~2,000자'],
+    ['Reels', 'reels', '기존 Reels 대본 형식'],
+  ]) {
+    page.button(label).props.onClick()
+    const estimateNodes = page.nodes().map(node => page.text(node))
+    assert.ok(estimateNodes.some(text =>
+      text.replace(/\s+/g, '') === `예상분량:${estimate.replace(/\s+/g, '')}`),
+    `${channel} expected ${estimate}; found ${JSON.stringify(estimateNodes.filter(text => text.includes('예상')))}`)
+    assert.equal(page.button(label).props['aria-pressed'], true)
+    assert.equal(page.button('AI 콘텐츠 생성').props.disabled, false)
+    assert.equal(h.render().form.channel, channel)
+  }
+})
+
+test('Long generated output remains complete in the editor and clipboard', async () => {
+  const output = `제목\n\n${'긴 본문 내용입니다. '.repeat(400)}\n\n#BAIKAL #AI`
+  const h = hookHarness({ responseBody: { ...successBody, content: output } })
+  await h.configure({ title: 'title', body: 'source' }).generate()
+  const page = pageHarness(h)
+  const editor = () => page.nodes().find(node =>
+    node.type === 'textarea' && node.props['aria-label'] === '생성 콘텐츠 수정')
+  assert.equal(editor().props.value, output)
+  assert.equal(editor().props.maxLength, undefined)
+  await page.button('복사').props.onClick()
+  assert.deepEqual(page.clipboard, [output])
+})
 
 for (const kind of ['article', 'project', 'case_study', 'column', 'notice', 'interview', 'meeting', 'tech_doc', 'poem']) {
   test(`Hook non-product type forwarded without product name: ${kind}`, async () => {

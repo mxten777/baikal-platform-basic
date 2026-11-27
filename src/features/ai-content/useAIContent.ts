@@ -1,10 +1,16 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { createAIContent, createAIContentOutput, saveAIContentEditedText } from './aiContentService'
 import type { AIHistoryRow, CreateAIContentInput } from './aiContentService'
 import type { AIContentSourceType, Content, Project } from '@/types/models'
 
-export type AIChannel = 'instagram' | 'threads' | 'naver_blog' | 'reels'
+export type AIChannel =
+  | 'instagram'
+  | 'threads'
+  | 'naver_blog'
+  | 'website'
+  | 'press_release'
+  | 'reels'
 
 export interface AIContentForm {
   sourceType: AIContentSourceType
@@ -17,6 +23,7 @@ export interface AIContentForm {
   purpose: string
   tone: string
   brand: string
+  audience: string
   additionalInstruction: string
 }
 
@@ -31,10 +38,12 @@ const INITIAL_FORM: AIContentForm = {
   purpose: 'promotion',
   tone: 'professional',
   brand: 'BAIKAL',
+  audience: '',
   additionalInstruction: '',
 }
 
 export function useAIContent() {
+  const generationInFlight = useRef(false)
   const [form, setForm] = useState<AIContentForm>(INITIAL_FORM)
   const [result, setResult] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -113,6 +122,8 @@ export function useAIContent() {
   }
 
   async function generate() {
+    if (generationInFlight.current) return
+
     setError(null)
     setResult('')
     setOutputId(null)
@@ -160,14 +171,12 @@ export function useAIContent() {
       ].filter(Boolean).join('\n\n')
     }
 
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) {
-      setError('로그인 세션이 없습니다. 다시 로그인해 주세요.')
-      return
-    }
-
+    generationInFlight.current = true
     setIsLoading(true)
     try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) throw new Error('로그인 세션이 없습니다. 다시 로그인해 주세요.')
+
       const res = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-marketing`,
         {
@@ -183,6 +192,7 @@ export function useAIContent() {
             tone: form.tone,
             language: 'ko',
             brand: form.brand,
+            ...(form.audience.trim() ? { audience: form.audience.trim() } : {}),
             additional_instruction: form.additionalInstruction,
             content_kind: form.contentKind,
             ...(form.contentKind === 'product' ? { product_name: form.title.trim() } : {}),
@@ -235,6 +245,7 @@ export function useAIContent() {
       setError(err instanceof Error ? err.message : 'AI 콘텐츠 생성에 실패했습니다.')
     } finally {
       setIsLoading(false)
+      generationInFlight.current = false
     }
   }
 

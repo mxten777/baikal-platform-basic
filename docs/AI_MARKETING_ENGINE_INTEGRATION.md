@@ -11,7 +11,7 @@ Supabase Edge Function (generate-marketing)
   │  1. CORS / OPTIONS 처리
   │  2. supabase.auth.getUser(token) 로 사용자 JWT 검증 → 없으면 401
   │  3. app_metadata.role (또는 user_metadata.role) === 'admin' 확인 → 아니면 403
-  │  4. 요청 Body 검증 (source_content, channel 필수)
+  │  4. 요청 Body 검증 (source_content, channel 필수, audience/product_name/content_kind 선택)
   │  X-API-Key: BAIKAL_AI_API_KEY
   │  POST /marketing/generate
   ▼
@@ -55,26 +55,93 @@ Edge Function → 관리자 브라우저 (JSON 응답 전달)
   "tone": "professional",
   "language": "ko",
   "brand": "BAIKAL",
-  "additional_instruction": ""
+  "audience": "B2B 구매 담당자",
+  "additional_instruction": "",
+  "product_name": "제품명 (제품소개 유형의 기존 제목)",
+  "content_kind": "product"
 }
 ```
 
 | 필드 | 필수 | 기본값 | 허용값 |
 |---|---|---|---|
 | `source_content` | ✅ | — | 문자열 |
-| `channel` | ✅ | — | `instagram` \| `threads` \| `naver_blog` |
+| `channel` | ✅ | — | `instagram` \| `threads` \| `naver_blog` \| `website` \| `press_release` \| `reels` |
 | `purpose` | ❌ | `promotion` | 문자열 |
 | `tone` | ❌ | `professional` | 문자열 |
 | `language` | ❌ | `ko` | 문자열 |
 | `brand` | ❌ | `BAIKAL` | 문자열 |
-| `additional_instruction` | ❌ | `""` | 문자열 |
+| `audience` | ❌ | 생략 | 대상 고객 문자열, 최대 200 Unicode 코드 포인트 |
+| `additional_instruction` | ❌ | `""` | 문자열, 최대 1,000 Unicode 코드 포인트 |
+| `product_name` | ❌ | 생략 | `null` 또는 공백이 아닌 문자열, 입력값 최대 200 Unicode 코드 포인트, 앞뒤 공백 제거 |
+| `content_kind` | ❌ | 생략 | `null` 또는 공백이 아닌 자유 문자열, 입력값 최대 200 Unicode 코드 포인트, 앞뒤 공백 제거 |
 
-### STEP 15-B — Blog 원문 전달
+### STEP 6 — 플랫폼/엔진 책임 분리
 
+- 관리자 요청은 모든 유형에 `content_kind`를 전달하고, `product` 유형에만 기존 제목을
+  앞뒤 공백 제거 후 `product_name`으로 전달한다. 별도 제품명 입력이나 DB 필드는 추가하지 않는다.
+- 유형을 `additional_instruction` 텍스트로 중복 전달하지 않는다. 외부 호출자의 추가 지시는
+  원문 그대로 전달하며 기존 문자열 검증과 1,000자 제한은 유지한다. 관리자 UI의 선택 입력도
+  같은 필드로 엔진 프롬프트까지 전달한다.
 - 관리자에서 기존 Blog 콘텐츠를 선택하면 제목·요약과 사용 가능한 본문을 원본으로 전달한다.
   목록 조회에 DB의 `body`를 포함하며, 본문이 없거나 공백뿐인 RSS 콘텐츠는 화면과
   `source_content`에 요약 기반(전체 원문 없음)임을 표시한다. RSS 원문 추가 수집은 하지 않는다.
   Blog·프로젝트 목록 조회 오류는 실제 빈 목록과 구분하여 화면에 표시한다.
+- 새 선택 필드가 생략되거나 `null`인 기존 요청도 허용한다. 엔진 STEP 5의 기존 프롬프트
+  분기를 그대로 사용하며 Edge에서 유형을 추정하거나 기본 상품명을 주입하지 않는다.
+- `reels`는 기존대로 엔진 요청에서 `channel: "instagram"`과
+  `output_format: "reels_script"`로 변환한다. 엔진 모델이 선택 컨텍스트와 대본 형식을 수용하고
+  Reels 대본 규칙을 적용한다. 응답은 수정 없이 전달하고 저장 채널은 `reels`로 유지한다.
+- JWT, 관리자 역할 판정, CORS, 기존 기본값과 오류/성공 응답 구조는 유지한다.
+  429는 기존대로 1초/3초 대기 후 최대 2회 재시도한다.
+- 기존 Instagram·Threads·네이버 블로그 요청과 Reels 변환은 유지한다. `website`와
+  `press_release`는 채널명을 그대로 엔진에 전달하며, `audience`가 입력된 경우에만
+  공백을 정리해 선택 필드로 전달한다. 브랜드 입력 기본값은 `BAIKAL`이며 다른 브랜드도 허용한다.
+- 저장은 기존 `ai_contents`의 제목·유형과 `ai_content_outputs`의 `draft` 상태를 사용한다.
+  생성 성공은 사실성 검증·승인 성공을 의미하지 않으며 관리자 검수와 승인/게시 절차를 유지한다.
+
+엔진 STEP 5의 `MarketingRequest`, `generate_marketing_content`, Mock 테스트와 대조한 중복 제거 범위:
+
+| 제거한 Edge 지침 | 엔진에서 담당하는 대응 |
+|---|---|
+| 원문 근거, 효능·성분·가격·혜택·URL 생성 금지, 수치/조건 확대 금지 | `_MARKETING_FACTUALITY_RULES` 및 공통 작성 원칙 |
+| 비상품 구매 강요 금지, 부족한 구매 정보의 플랫폼 내 CTA, 추가 지시 우선순위 | 사실성 기준 및 상품/비상품·목적 분기 |
+| Instagram 단일 Hook/CTA, 확인된 특징·구매 이유 | `_MARKETING_CONTENT_CHANNEL_RULES["instagram"]` |
+| Threads 대화·질문 1회, 허구 후기/강한 판매 CTA 금지 | `_MARKETING_CONTENT_CHANNEL_RULES["threads"]` |
+| Blog 검색 의도·제목·소제목, 비교/통계/FAQ 추정 금지 | `_MARKETING_CONTENT_CHANNEL_RULES["naver_blog"]` |
+| 한 편의 결과만 출력, 목적·톤·언어·브랜드 존중 | 엔진 공통 출력/브랜드/목적 규칙, 단일 `content` 응답 |
+
+플랫폼에서 마케팅·채널 지침을 재조합하지 않는다. 새 컨텍스트가 있는 요청은 엔진 STEP 5가
+사실성·유형 지침을 적용하며, 컨텍스트가 없는 기존 API 요청은 엔진의 하위 호환 분기를 유지한다.
+엔진 STEP 5 반영 여부가 확인되지 않은 배포 대상에서는 지침 제거 버전을 배포하지 않는다.
+
+오프라인 회귀 검증 (네트워크·AI·DB 호출은 모두 Mock으로 대체):
+
+```powershell
+node --test scripts\marketing-integration.test.mjs
+npm run type-check
+npx eslint src\features\ai-content\useAIContent.ts src\features\ai-content\aiContentService.ts src\pages\admin\AdminAIContent.tsx --max-warnings 0
+```
+
+### 관리자 수정본 저장
+
+- 생성 성공 시 기존대로 원본과 생성문을 저장하고, 반환된 Output ID로 수정본을 저장한다.
+- 생성 결과 입력창에서 편집 후 `수정본 저장`을 누르면 기존 `ai_content_outputs.edited_text`만
+  업데이트한다. 원문 `output_text`와 승인·숨김 상태는 변경하지 않는다.
+- 생성 이력의 `보기·수정`으로 다시 열면 `edited_text`가 우선 표시되고, 없으면 `output_text`를
+  표시한다. 복사는 현재 입력창의 수정 내용을 사용한다.
+- 수정본 저장은 기존 로그인 세션과 관리자 RLS를 사용한다. 빈 내용, 세션 만료, 권한 오류,
+  삭제되었거나 접근할 수 없는 Output은 저장 성공으로 표시하지 않는다.
+- 저장 중에는 편집·이력 전환을 막고, 저장하지 않은 수정본이 있는 해당 이력의 승인·공개·숨김
+  동작은 저장 후 사용할 수 있다. 저장 후 이력을 무효화하여 다시 조회한다.
+- 저장하지 않은 내용을 버리려면 `수정 취소`로 마지막 저장본으로 되돌린다.
+- 수정본 저장은 AI 생성 이력에만 반영한다. 이미 공개된 Content Hub 본문이나 Instagram 게시물을
+  자동 변경하지 않는다. 새 테이블·마이그레이션·엔진 변경은 없다.
+
+### STEP 3 — 홈페이지 로컬 연동 범위
+
+- 관리자 UI와 Edge Function 변경은 로컬 Mock 회귀 테스트 및 화면 검증만 수행한다.
+- Railway AI Engine이 STEP 2 기능으로 선배포되기 전까지 Edge Function 또는 홈페이지를 운영에
+  배포하지 않는다. 운영 연동 배포는 STEP 4에서 함께 진행한다.
 
 ### 성공 Response (200)
 

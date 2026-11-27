@@ -11,12 +11,23 @@ import { useAdminProjects } from '@/features/projects/useProjects'
 import type { AIContentSourceType, Content, Project } from '@/types/models'
 import { formatDateShort } from '@/utils/date'
 
-const CHANNEL_OPTIONS: { value: AIChannel; label: string; disabled?: boolean }[] = [
-  { value: 'instagram',  label: 'Instagram' },
-  { value: 'threads',    label: 'Threads' },
-  { value: 'naver_blog', label: '블로그' },
-  { value: 'reels',      label: 'Reels' },
+const CHANNEL_OPTIONS: { value: AIChannel; label: string }[] = [
+  { value: 'instagram',    label: 'Instagram' },
+  { value: 'threads',      label: 'Threads' },
+  { value: 'naver_blog',   label: '네이버 블로그' },
+  { value: 'website',      label: '웹사이트' },
+  { value: 'press_release', label: '보도자료' },
+  { value: 'reels',        label: 'Reels' },
 ]
+
+const CHANNEL_ESTIMATES: Record<AIChannel, string> = {
+  instagram: '300~500자',
+  threads: '200~400자',
+  naver_blog: '1,500~2,500자',
+  website: '800~1,500자',
+  press_release: '1,000~2,000자',
+  reels: '기존 Reels 대본 형식',
+}
 
 const CONTENT_KIND_OPTIONS = [
   { value: 'article',    label: '아티클' },
@@ -53,7 +64,9 @@ const SOURCE_LABEL: Record<string, string> = {
 const CHANNEL_LABEL: Record<string, string> = {
   instagram:  'Instagram',
   threads:    'Threads',
-  naver_blog: '블로그',
+  naver_blog: '네이버 블로그',
+  website:    '웹사이트',
+  press_release: '보도자료',
   reels:      'Reels',
 }
 
@@ -215,9 +228,9 @@ export default function AdminAIContent() {
         )}
       </div>
       {isLoading && (
-        <div className="flex flex-1 items-center justify-center gap-3 text-white/30 py-16">
+        <div role="status" aria-live="polite" className="flex flex-1 items-center justify-center gap-3 text-white/30 py-16">
           <Loader2 size={20} className="animate-spin" />
-          <span className="text-sm">AI가 콘텐츠를 생성하고 있습니다...</span>
+          <span className="text-sm">AI가 {CHANNEL_LABEL[form.channel]} 콘텐츠를 생성하고 있습니다...</span>
         </div>
       )}
       {!isLoading && !hasOutput && (
@@ -227,10 +240,11 @@ export default function AdminAIContent() {
       )}
       {!isLoading && hasOutput && (
         <>
-          <p className="mb-3 text-sm text-white/60">{outputTitle}</p>
+          <h2 className="mb-2 text-base font-semibold text-white/80">{outputTitle}</h2>
+          <p className="mb-3 text-xs text-white/35">제목 · 본문 · 해시태그 전체 결과</p>
           <textarea
             aria-label="생성 콘텐츠 수정"
-            className="admin-input w-full min-h-72 flex-1 resize-y text-sm leading-relaxed"
+            className="admin-input w-full min-h-[28rem] xl:min-h-[36rem] flex-1 resize-y whitespace-pre-wrap break-words text-sm leading-7"
             value={editedText}
             onChange={e => {
               setEditedText(e.target.value)
@@ -238,6 +252,9 @@ export default function AdminAIContent() {
             }}
             disabled={isSaving}
           />
+          <p className="mt-2 text-right text-xs text-white/35">
+            {editedText.length.toLocaleString('ko-KR')}자 · 줄바꿈을 포함한 전체 결과
+          </p>
           <p className="mt-2 text-xs text-white/35">
             수정본은 AI 생성 이력에 저장됩니다. 이미 공개된 Content Hub 본문은 변경하지 않습니다.
           </p>
@@ -368,7 +385,7 @@ export default function AdminAIContent() {
                   <div>
                     <Label>원본 내용 <span className="text-white/20 font-normal">*필수</span></Label>
                     <textarea
-                      className="admin-input w-full h-36 resize-y"
+                      className="admin-input w-full min-h-56 resize-y"
                       value={form.body}
                       onChange={e => setField('body', e.target.value)}
                       placeholder="AI 콘텐츠로 변환할 원본 텍스트를 입력하세요"
@@ -492,19 +509,31 @@ export default function AdminAIContent() {
               )}
 
               {/* 채널 + 브랜드 */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>채널</Label>
-                  <select
-                    className="admin-input w-full"
-                    value={form.channel}
-                    onChange={e => setField('channel', e.target.value as AIChannel)}
-                  >
-                    {CHANNEL_OPTIONS.map(o => (
-                      <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>
-                    ))}
-                  </select>
+              <div>
+                <Label>채널 선택</Label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {CHANNEL_OPTIONS.map(option => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={form.channel === option.value}
+                      onClick={() => setField('channel', option.value)}
+                      className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                        form.channel === option.value
+                          ? 'bg-blue-600/15 text-blue-300 border-blue-500/40'
+                          : 'text-white/50 border-white/[0.08] hover:text-white/80 hover:border-white/20'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
                 </div>
+                <p className="mt-2 text-xs text-white/40" aria-live="polite">
+                  예상 분량: {CHANNEL_ESTIMATES[form.channel]}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label>브랜드</Label>
                   <input
@@ -513,6 +542,16 @@ export default function AdminAIContent() {
                     onChange={e => setField('brand', e.target.value)}
                     placeholder="BAIKAL"
                     maxLength={100}
+                  />
+                </div>
+                <div>
+                  <Label>대상 고객 (선택)</Label>
+                  <input
+                    className="admin-input w-full"
+                    value={form.audience}
+                    onChange={e => setField('audience', e.target.value)}
+                    placeholder="예: B2B 구매 담당자"
+                    maxLength={200}
                   />
                 </div>
               </div>
@@ -545,24 +584,28 @@ export default function AdminAIContent() {
                 </div>
               </div>
 
-              <div>
-                <Label>추가 지시사항 (선택)</Label>
-                <textarea
-                  className="admin-input w-full h-20 resize-y"
-                  value={form.additionalInstruction}
-                  onChange={e => setField('additionalInstruction', e.target.value)}
-                  placeholder="원하는 세부 방향이 있을 때만 입력하세요"
-                  maxLength={1000}
-                />
-                <p className="mt-1 text-right text-[11px] text-white/20">
-                  {form.additionalInstruction.length} / 1000
-                </p>
-              </div>
+              <details className="group rounded-xl border border-white/[0.06] px-4 py-3">
+                <summary className="cursor-pointer text-sm font-medium text-white/55 marker:text-white/30">
+                  상세 추가 지시사항 (선택)
+                </summary>
+                <div className="pt-3">
+                  <textarea
+                    className="admin-input w-full min-h-24 resize-y"
+                    value={form.additionalInstruction}
+                    onChange={e => setField('additionalInstruction', e.target.value)}
+                    placeholder="원하는 세부 방향이 있을 때만 입력하세요"
+                    maxLength={1000}
+                  />
+                  <p className="mt-1 text-right text-[11px] text-white/20">
+                    {form.additionalInstruction.length} / 1000
+                  </p>
+                </div>
+              </details>
 
               {/* 오류 */}
               {error && (
                 <div className="rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3">
-                  <p className="text-sm text-red-400">{error}</p>
+                  <p role="alert" className="text-sm text-red-400">{error}</p>
                 </div>
               )}
 
@@ -601,8 +644,8 @@ export default function AdminAIContent() {
 
             {/* 생성 결과 */}
             {outputEditor}
-          </div>
-        )}
+            </div>
+          )}
 
         {/* ── 생성 이력 탭 ── */}
         {tab === 'history' && (
