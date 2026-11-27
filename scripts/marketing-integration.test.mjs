@@ -573,6 +573,53 @@ test('Long generated output remains complete in the editor and clipboard', async
   assert.deepEqual(page.clipboard, [output])
 })
 
+test('Threads warning checks the entire edited result including emoji bytes without truncation', async () => {
+  const h = hookHarness({ responseBody: { ...successBody, content: '가'.repeat(500) } })
+  await h.configure({ title: 'title', body: 'source', channel: 'threads' }).generate()
+  const page = pageHarness(h)
+  const warnings = () => page.nodes().filter(node => node.props.role === 'alert').map(page.text)
+  assert.equal(warnings().length, 0)
+  h.render().setEditedText(`${'가'.repeat(496)}🚀`)
+  assert.equal(warnings().length, 0)
+  h.render().setEditedText(`${'가'.repeat(497)}🚀`)
+  assert.ok(warnings().some(text => text.includes('500자를 초과')))
+  const output = `${'가'.repeat(490)}\n#태그\n👨‍👩‍👧‍👦`
+  h.render().setEditedText(output)
+  assert.ok(warnings().some(text => text.includes('500자를 초과') && text.includes('편집')))
+  await page.button('복사').props.onClick()
+  assert.deepEqual(page.clipboard, [output])
+  h.render().setEditedText('가'.repeat(500))
+  assert.equal(warnings().length, 0)
+  h.render().setField('channel', 'instagram')
+  h.render().setEditedText('가'.repeat(501))
+  assert.ok(warnings().some(text => text.includes('500자를 초과')))
+})
+
+test('Threads warning uses the saved output channel rather than the current selection', () => {
+  const h = hookHarness()
+  h.render().loadOutput({
+    id: 'output-id', channel: 'threads', output_text: 'x'.repeat(501),
+    edited_text: null, ai_content: { title: 'title' },
+  })
+  const page = pageHarness(h)
+  assert.ok(page.nodes().some(node => node.props.role === 'alert'
+    && page.text(node).includes('500자를 초과')))
+  h.render().loadOutput({
+    id: 'other-id', channel: 'instagram', output_text: 'x'.repeat(501),
+    edited_text: null, ai_content: { title: 'title' },
+  })
+  assert.equal(page.nodes().some(node => node.props.role === 'alert'
+    && page.text(node).includes('500자를 초과')), false)
+})
+
+test('Threads asks for manual verification when grapheme counting is unavailable', async () => {
+  const h = hookHarness()
+  await h.configure({ title: 'title', body: 'source', channel: 'threads' }).generate()
+  const page = pageHarness(h, { intl: {} })
+  assert.ok(page.nodes().some(node => node.props.role === 'alert'
+    && page.text(node).includes('직접 확인')))
+})
+
 for (const kind of ['article', 'project', 'case_study', 'column', 'notice', 'interview', 'meeting', 'tech_doc', 'poem']) {
   test(`Hook non-product type forwarded without product name: ${kind}`, async () => {
     const h = hookHarness()
@@ -795,6 +842,8 @@ function pageHarness(hook, options = {}) {
   let history = options.history ?? []
   const jsx = (type, props) => ({ type, props: props ?? {} })
   const module = loadModule(pagePath, {
+    Intl: options.intl ?? Intl,
+    TextEncoder,
     navigator: { clipboard: { async writeText(text) {
       if (options.copyError) throw new Error('clipboard denied')
       clipboard.push(text)

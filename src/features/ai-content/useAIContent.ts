@@ -50,6 +50,7 @@ export function useAIContent() {
   const [error, setError] = useState<string | null>(null)
   const [outputId, setOutputId] = useState<string | null>(null)
   const [outputTitle, setOutputTitle] = useState('')
+  const [outputChannel, setOutputChannel] = useState<string | null>(null)
   const [editedText, setEditedTextValue] = useState('')
   const [savedText, setSavedText] = useState('')
   const [isSaving, setIsSaving] = useState(false)
@@ -70,6 +71,7 @@ export function useAIContent() {
     const text = row.edited_text ?? row.output_text ?? ''
     setOutputId(row.id)
     setOutputTitle(row.ai_content?.title ?? '(제목 없음)')
+    setOutputChannel(row.channel)
     setResult(row.output_text ?? '')
     setEditedTextValue(text)
     setSavedText(text)
@@ -115,6 +117,7 @@ export function useAIContent() {
     setError(null)
     setOutputId(null)
     setOutputTitle('')
+    setOutputChannel(null)
     setEditedTextValue('')
     setSavedText('')
     setSaveError(null)
@@ -128,6 +131,7 @@ export function useAIContent() {
     setResult('')
     setOutputId(null)
     setOutputTitle('')
+    setOutputChannel(null)
     setEditedTextValue('')
     setSavedText('')
     setSaveError(null)
@@ -213,6 +217,7 @@ export function useAIContent() {
       setEditedTextValue(outputText)
       setSavedText(outputText)
       setOutputTitle(form.title.trim())
+      setOutputChannel(form.channel)
 
       // ai_contents 저장
       const contentInput: CreateAIContentInput = {
@@ -251,7 +256,7 @@ export function useAIContent() {
 
   return {
     form, setField, reset, result, isLoading, error, generate,
-    outputId, outputTitle, editedText, setEditedText, discardEdits, loadOutput, saveEdits,
+    outputId, outputTitle, outputChannel, editedText, setEditedText, discardEdits, loadOutput, saveEdits,
     isSaving, saveError, saveMessage, hasUnsavedEdits: editedText !== savedText,
   }
 }

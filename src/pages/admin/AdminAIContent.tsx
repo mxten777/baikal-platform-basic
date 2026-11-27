@@ -1,3 +1,4 @@
+/// <reference lib="es2022.intl" />
 import { useState } from 'react'
 import { Sparkles, Copy, Check, Loader2, History, Plus, FolderKanban, FileText, EyeOff } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -84,6 +85,19 @@ function Label({ children }: { children: React.ReactNode }) {
 // 공개 가능한 채널 (채널 매핑이 정의된 것만)
 const PUBLISHABLE_CHANNELS = new Set(['instagram', 'threads', 'naver_blog'])
 
+function threadsPostLength(text: string): number | null {
+  if (typeof Intl.Segmenter !== 'function') return null
+  const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)
+  const encoder = new TextEncoder()
+  let length = 0
+  for (const { segment } of segments) {
+    length += /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(segment)
+      ? encoder.encode(segment).length
+      : Array.from(segment).length
+  }
+  return length
+}
+
 export default function AdminAIContent() {
   const [tab, setTab] = useState<'create' | 'history'>('create')
   const [copied, setCopied] = useState(false)
@@ -96,7 +110,7 @@ export default function AdminAIContent() {
 
   const {
     form, setField, reset, result, isLoading, error, generate,
-    outputId, outputTitle, editedText, setEditedText, discardEdits, loadOutput, saveEdits,
+    outputId, outputTitle, outputChannel, editedText, setEditedText, discardEdits, loadOutput, saveEdits,
     isSaving, saveError, saveMessage, hasUnsavedEdits,
   } = useAIContent()
 
@@ -214,6 +228,7 @@ export default function AdminAIContent() {
   }
 
   const hasOutput = Boolean(result || outputId)
+  const threadsLength = outputChannel === 'threads' && hasOutput ? threadsPostLength(editedText) : null
   const outputEditor = (
     <div className="glass-card rounded-2xl p-6 flex flex-col">
       <div className="flex items-center justify-between mb-4">
@@ -255,6 +270,16 @@ export default function AdminAIContent() {
           <p className="mt-2 text-right text-xs text-white/35">
             {editedText.length.toLocaleString('ko-KR')}자 · 줄바꿈을 포함한 전체 결과
           </p>
+          {outputChannel === 'threads' && threadsLength === null && (
+            <p role="alert" className="mt-2 text-sm text-yellow-400">
+              이 브라우저에서는 Threads 게시 제한을 확인할 수 없습니다. 게시 전 직접 확인해 주세요.
+            </p>
+          )}
+          {outputChannel === 'threads' && threadsLength !== null && threadsLength > 500 && (
+            <p role="alert" className="mt-2 text-sm text-yellow-400">
+              Threads 게시 문자열이 500자를 초과합니다 ({threadsLength}자). 게시 전 편집해 주세요.
+            </p>
+          )}
           <p className="mt-2 text-xs text-white/35">
             수정본은 AI 생성 이력에 저장됩니다. 이미 공개된 Content Hub 본문은 변경하지 않습니다.
           </p>
