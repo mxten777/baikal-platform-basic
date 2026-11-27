@@ -45,6 +45,7 @@ function edgeHarness(options = {}) {
   const delays = []
   const authTokens = []
   const logs = []
+  const saved = []
   const responses = options.responses ?? [{ status: 200, body: successBody }]
   loadModule(edgePath, {
     Request, Response,
@@ -95,12 +96,24 @@ function edgeHarness(options = {}) {
               }
             },
           },
+          from(table) {
+            return { select() { return this }, eq(_field, id) { this.id = id; return this },
+              async maybeSingle() {
+                if (options.dbError) return { data: null, error: new Error('database unavailable') }
+                return { data: (options.tables?.[table] ?? []).find(row => row.id === this.id) ?? null, error: null }
+              } }
+          },
+          async rpc(name, payload) {
+            assert.equal(name, 'save_brand_marketing_generation')
+            saved.push(JSON.parse(JSON.stringify(payload)))
+            return { data: options.saveError ? null : 'output-id', error: options.saveError ?? null }
+          },
         }
       },
     },
   })
   return {
-    calls, delays, authTokens, logs,
+    calls, delays, authTokens, logs, saved,
     async request(body = { source_content: ' source ', channel: 'instagram' }, requestOptions = {}) {
       const method = requestOptions.method ?? 'POST'
       const headers = requestOptions.headers ?? { Authorization: 'Bearer mock-jwt' }
@@ -268,24 +281,14 @@ test('Edge legacy invalid input errors remain unchanged', async () => {
   assert.equal(h.calls.length, 0)
 })
 
-test('Edge 429 retries use identical payload and 1s/3s delays', async () => {
+test('Edge 429 is returned without automatic retries', async () => {
   const rateLimit = { status: 429, body: { error: { code: 'RATE_LIMIT', message: 'limited' } } }
-  for (const [responses, status, delays] of [
-    [[rateLimit, { status: 200, body: successBody }], 200, [1000]],
-    [[rateLimit, rateLimit, { status: 200, body: successBody }], 200, [1000, 3000]],
-    [[rateLimit, rateLimit, rateLimit], 429, [1000, 3000]],
-  ]) {
-    const h = edgeHarness({ responses })
-    const result = await h.request({ source_content: 'source', channel: 'reels', content_kind: 'product', product_name: 'name' })
-    assert.equal(result.status, status)
-    assert.deepEqual(h.delays, delays)
-    assert.equal(h.calls.length, responses.length)
-    h.calls.forEach(payload => assert.deepEqual(payload, h.calls[0]))
-    if (status === 429) {
-      assert.equal(result.body.error, 'RATE_LIMIT')
-      assert.equal(result.body.message, 'LLM API 요청 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.')
-    }
-  }
+  const h = edgeHarness({ responses: [rateLimit] })
+  const result = await h.request({ source_content: 'source', channel: 'reels' })
+  assert.equal(result.status, 429)
+  assert.equal(h.calls.length, 1)
+  assert.deepEqual(h.delays, [])
+  assert.equal(result.body.error, 'RATE_LIMIT')
 })
 
 test('Edge engine errors remain explicit without non-429 retries', async () => {
@@ -362,7 +365,7 @@ function hookHarness(options = {}) {
       },
       ...options.services,
     },
-  }, readFileSync(hookPath, 'utf8').replace(
+  }, readFileSync(hookPath, 'utf8').replaceAll(
     'import.meta.env.VITE_SUPABASE_URL', JSON.stringify('https://supabase.test'),
   ))
   function render() {
@@ -1060,16 +1063,15 @@ test('STEP 7-A request only includes verified, type-relevant facts and preserves
   assert.throws(() => buildBrandProductRequest({ ...input, product: { ...product, active: false } }), /활성/)
 })
 
-test('STEP 7-A creation is disabled in page and hook without losing existing output', async () => {
+test('STEP 7-C missing selection blocks creation without losing existing output', async () => {
   const h = hookHarness()
   await h.configure({ title: 'title', body: 'source' }).generate()
   h.configure({ sourceType: 'brand_product' })
   const page = pageHarness(h)
-  assert.equal(page.button('AI 연동 준비 중').props.disabled, true)
-  assert.ok(page.nodes().some(node => node.type === 'BrandProductSource'))
+  assert.equal(page.button('AI 콘텐츠 생성').props.disabled, true)
   await h.render().generate()
   assert.equal(h.render().result, 'mock content')
-  assert.match(h.render().error, /준비 중/)
+  assert.match(h.render().error, /선택/)
   assert.equal(h.requests.length, 1)
   assert.equal(h.saves.length, 2)
 })
@@ -1126,4 +1128,124 @@ test('STEP 7-A migration preserves old history and enforces brand-product relati
   } finally {
     await db.close()
   }
+})
+
+const brandId7c = '00000000-0000-0000-0000-000000000001'
+const productId7c = '00000000-0000-0000-0000-000000000002'
+const brand7c = { id: brandId7c, active: true, name_ko: '', name_en: 'ADELIO', sources: '공식',
+  customer_id: null, cautions: '과장 금지', description: '공식 브랜드 설명' }
+const product7c = { id: productId7c, active: true, brand_id: brandId7c, kind: 'cosmetic',
+  name: '제품', sources: '공식 제품', verified_on: '2026-01-01', ingredients: '미확인',
+  cosmetic_effects: '공식 기능', cautions: '표현 주의', functions: '다른 유형' }
+const request7c = { source_type: 'brand_product', brand_id: brandId7c, product_service_id: productId7c,
+  channel: 'reels', purpose: 'product_introduction', tone: 'professional', audience: '고객', key_message: '메시지' }
+const reply7c = { success: true, content: 'mock result', channel: 'reels',
+  usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 } }
+
+test('STEP 7-C Edge reloads verified DB facts and saves snapshot and usage', async () => {
+  const h = edgeHarness({ tables: { brands: [brand7c], product_services: [product7c] },
+    responses: [{ status: 200, body: reply7c }] })
+  const result = await h.request({ ...request7c, brand: { official_information: { description: 'forged' } } })
+  assert.equal(result.status, 200)
+  assert.equal(result.body.output_id, 'output-id')
+  assert.equal(h.calls[0].channel, 'reels')
+  assert.equal(h.calls[0].brand.official_information.description, '공식 브랜드 설명')
+  assert.equal(h.calls[0].product_service.official_information.ingredients, undefined)
+  assert.equal(h.calls[0].product_service.official_information.functions, undefined)
+  assert.equal(h.calls[0].product_service.official_information.cosmetic_effects, '공식 기능')
+  assert.deepEqual(h.saved[0].p_snapshot, h.calls[0])
+  assert.deepEqual(h.saved[0].p_usage, reply7c.usage)
+  assert.equal(h.saved[0].p_configured_model, 'gpt-4.1')
+})
+
+test('STEP 7-C brand-only selection and blocked invalid selections never call engine', async () => {
+  const noProduct = { ...request7c, product_service_id: undefined }
+  const h = edgeHarness({ tables: { brands: [brand7c] }, responses: [{ status: 200, body: reply7c }] })
+  assert.equal((await h.request(noProduct)).status, 200)
+  assert.equal(h.calls[0].product_service, undefined)
+  for (const [brands, products] of [
+    [[{ ...brand7c, active: false }], [product7c]],
+    [[brand7c], [{ ...product7c, active: false }]],
+    [[brand7c], [{ ...product7c, brand_id: 'another' }]],
+  ]) {
+    const invalid = edgeHarness({ tables: { brands, product_services: products } })
+    assert.equal((await invalid.request(request7c)).status, 422)
+    assert.equal(invalid.calls.length, 0)
+  }
+  const nonAdmin = edgeHarness({ user: { id: 'id', app_metadata: {}, user_metadata: { role: 'admin' } } })
+  assert.equal((await nonAdmin.request(request7c)).status, 403)
+  assert.equal(nonAdmin.calls.length, 0)
+})
+
+test('STEP 7-C errors do not retry and failed save exposes unsaved result', async () => {
+  const options = { tables: { brands: [brand7c], product_services: [product7c] } }
+  const failed = edgeHarness({ ...options, responses: [{ status: 429, body: { error: { message: 'limited' } } }] })
+  assert.equal((await failed.request(request7c)).status, 429)
+  assert.equal(failed.calls.length, 1)
+  assert.equal(failed.saved.length, 0)
+  const unsaved = edgeHarness({ ...options, saveError: new Error('save error'), responses: [{ status: 200, body: reply7c }] })
+  const result = await unsaved.request(request7c)
+  assert.equal(result.status, 500)
+  assert.equal(result.body.error, 'SAVE_FAILED')
+  assert.equal(result.body.content, 'mock result')
+  const badUsage = edgeHarness({ ...options, responses: [{ status: 200, body: { ...reply7c, usage: null } }] })
+  assert.equal((await badUsage.request(request7c)).status, 502)
+  assert.equal(badUsage.saved.length, 0)
+})
+
+test('STEP 7-C hook blocks duplicate requests and reuses server-saved output', async () => {
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  const h = hookHarness({ fetchGate: gate, responseBody: { success: true, content: 'result', output_id: 'saved-id' } })
+  const hook = h.configure({ sourceType: 'brand_product' })
+  const selection = { brandId: brandId7c, productId: productId7c, purpose: 'conversion', audience: '', keyMessage: '' }
+  const pending = hook.generate(selection)
+  await Promise.resolve()
+  await h.render().generate(selection)
+  assert.equal(h.requests.length, 1)
+  release()
+  await pending
+  assert.equal(h.render().outputId, 'saved-id')
+  assert.equal(h.render().result, 'result')
+  assert.equal(h.saves.length, 0)
+  assert.equal(h.requests[0].brand_id, brandId7c)
+})
+
+test('STEP 7-C migration saves atomic snapshot and leaves old rows intact', async () => {
+  const db = new PGlite()
+  try {
+    await db.exec(`
+      CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+      CREATE TABLE public.ai_contents (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title text NOT NULL, content_kind text NOT NULL,
+        source_type text NOT NULL CONSTRAINT ai_contents_source_type_check CHECK (source_type IN ('direct','blog','project')),
+        brand text NOT NULL, brand_id uuid, product_service_id uuid, body text, source_content_id uuid, source_project_id uuid,
+        status text NOT NULL, created_by uuid NOT NULL
+      );
+      CREATE TABLE public.ai_content_outputs (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ai_content_id uuid NOT NULL REFERENCES public.ai_contents(id),
+        channel text NOT NULL, purpose text NOT NULL, tone text NOT NULL, output_text text, status text NOT NULL,
+        created_by uuid NOT NULL
+      );
+      INSERT INTO public.ai_contents (title, content_kind, source_type, brand, status, created_by)
+      VALUES ('old','article','direct','BAIKAL','ready','00000000-0000-0000-0000-000000000003');
+    `)
+    await db.exec(readFileSync(`${root}supabase\\migrations\\20261127000004_ai_brand_generation.sql`, 'utf8'))
+    const snapshot = { source_type: 'brand_product', brand: { id: brandId7c, name_en: 'ADELIO' },
+      product_service: { id: productId7c, name: '제품', kind: 'cosmetic' },
+      channel: 'threads', purpose: 'conversion', tone: 'professional' }
+    const result = await db.query('SELECT public.save_brand_marketing_generation($1,$2,$3,$4,$5) AS id',
+      ['00000000-0000-0000-0000-000000000003', JSON.stringify(snapshot), '결과',
+        JSON.stringify({ prompt_tokens: 1, completion_tokens: 2, total_tokens: 3 }), 'gpt-4.1'])
+    const rows = await db.query('SELECT c.title, c.source_snapshot, o.usage, o.configured_model FROM public.ai_contents c JOIN public.ai_content_outputs o ON o.ai_content_id=c.id WHERE o.id=$1', [result.rows[0].id])
+    assert.deepEqual(rows.rows[0].source_snapshot, snapshot)
+    assert.equal(rows.rows[0].configured_model, 'gpt-4.1')
+    assert.equal(rows.rows[0].usage.total_tokens, 3)
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM public.ai_contents')).rows[0].n, 2)
+    await assert.rejects(db.exec("SET ROLE authenticated; SELECT public.save_brand_marketing_generation(NULL,NULL,NULL,NULL,NULL)"))
+    await db.exec('RESET ROLE')
+    await assert.rejects(db.query('SELECT public.save_brand_marketing_generation($1,$2,NULL,$3,$4)',
+      ['00000000-0000-0000-0000-000000000003', JSON.stringify({ ...snapshot, channel: null }), '{}', 'gpt-4.1']))
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM public.ai_contents')).rows[0].n, 2)
+  } finally { await db.close() }
 })

@@ -4,7 +4,7 @@ import { Sparkles, Copy, Check, Loader2, History, Plus, FolderKanban, FileText, 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import SEOHead from '@/components/seo/SEOHead'
 import { useAIContent } from '@/features/ai-content/useAIContent'
-import type { AIChannel, AIContentForm } from '@/features/ai-content/useAIContent'
+import type { AIChannel, AIContentForm, BrandSelection } from '@/features/ai-content/useAIContent'
 import { getAIContentHistory, approveOutput, publishOutput, hideOutput, restoreOutput } from '@/features/ai-content/aiContentService'
 import type { AIHistoryFilters as HistoryFilterValues, AIHistoryRow } from '@/features/ai-content/aiContentService'
 import BrandProductSource from '@/features/ai-content/BrandProductSource'
@@ -90,6 +90,16 @@ function Label({ children }: { children: React.ReactNode }) {
   return <label className="block text-xs font-medium text-white/40 mb-1.5">{children}</label>
 }
 
+function GenerationDetails({ row }: { row: AIHistoryRow }) {
+  if (!row.ai_content?.source_snapshot) return null
+  return <details className="mt-2 text-xs text-white/70">
+    <summary className="cursor-pointer">생성 당시 정보·사용량</summary>
+    <p className="mt-2">설정 모델: {row.configured_model ?? '확인 불가'} (실사용 미검증)</p>
+    {row.usage && <p>토큰: 입력 {row.usage.prompt_tokens} · 출력 {row.usage.completion_tokens} · 합계 {row.usage.total_tokens}</p>}
+    <pre className="mt-2 max-h-60 max-w-80 overflow-auto whitespace-pre-wrap break-all">{JSON.stringify(row.ai_content.source_snapshot, null, 2)}</pre>
+  </details>
+}
+
 // 공개 가능한 채널 (채널 매핑이 정의된 것만)
 const PUBLISHABLE_CHANNELS = new Set(['instagram', 'threads', 'naver_blog'])
 
@@ -113,6 +123,7 @@ export default function AdminAIContent() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [showHidden, setShowHidden] = useState(false)
   const [historyFilters, setHistoryFilters] = useState<HistoryFilterValues>({})
+  const [brandSelection, setBrandSelection] = useState<BrandSelection | null>(null)
   const [hideConfirmRow, setHideConfirmRow] = useState<AIHistoryRow | null>(null)
 
   const queryClient = useQueryClient()
@@ -190,6 +201,8 @@ export default function AdminAIContent() {
   }
 
   function handleSourceTypeChange(st: AIContentForm['sourceType']) {
+    if (st === form.sourceType) return
+    setBrandSelection(null)
     setField('sourceType', st)
     setField('selectedContent', null)
     setField('selectedProject', null)
@@ -547,7 +560,7 @@ export default function AdminAIContent() {
               )}
 
               {form.sourceType === 'brand_product' && (
-                <BrandProductSource channel={form.channel} tone={form.tone} additionalInstruction={form.additionalInstruction} />
+                <BrandProductSource channel={form.channel} tone={form.tone} additionalInstruction={form.additionalInstruction} onChange={setBrandSelection} disabled={isLoading || isSaving} />
               )}
 
               {/* 채널 + 브랜드 */}
@@ -559,6 +572,7 @@ export default function AdminAIContent() {
                       key={option.value}
                       type="button"
                       aria-pressed={form.channel === option.value}
+                      disabled={isLoading || isSaving}
                       onClick={() => setField('channel', option.value)}
                       className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                         form.channel === option.value
@@ -617,6 +631,7 @@ export default function AdminAIContent() {
                   <select
                     className="admin-input w-full"
                     value={form.tone}
+                    disabled={isLoading || isSaving}
                     onChange={e => setField('tone', e.target.value)}
                   >
                     {TONE_OPTIONS.map(o => (
@@ -634,6 +649,7 @@ export default function AdminAIContent() {
                   <textarea
                     className="admin-input w-full min-h-24 resize-y"
                     value={form.additionalInstruction}
+                    disabled={isLoading || isSaving}
                     onChange={e => setField('additionalInstruction', e.target.value)}
                     placeholder="원하는 세부 방향이 있을 때만 입력하세요"
                     maxLength={1000}
@@ -657,15 +673,15 @@ export default function AdminAIContent() {
                   onClick={() => {
                     setCopied(false)
                     setActionError(null)
-                    void generate()
+                    void generate(brandSelection)
                   }}
-                  disabled={isLoading || isSaving || hasUnsavedEdits || form.sourceType === 'brand_product'}
+                  disabled={isLoading || isSaving || hasUnsavedEdits || (form.sourceType === 'brand_product' && !brandSelection)}
                   className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition-all hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
                     <><Loader2 size={16} className="animate-spin" /> 생성 중...</>
                   ) : (
-                    <><Sparkles size={16} /> {form.sourceType === 'brand_product' ? 'AI 연동 준비 중' : 'AI 콘텐츠 생성'}</>
+                    <><Sparkles size={16} /> AI 콘텐츠 생성</>
                   )}
                 </button>
                 {(result || error) && (
@@ -744,8 +760,9 @@ export default function AdminAIContent() {
                     const isHidden = row.status === 'hidden'
                     return (
                     <tr key={row.id} className={`transition-colors ${isHidden ? 'opacity-50' : 'hover:bg-white/[0.02]'}`}>
-                      <td className="px-5 py-3 text-white/70 max-w-[200px] truncate">
+                      <td className="px-5 py-3 text-white/70 max-w-[200px]">
                         {row.ai_content?.title ?? '—'}
+                        <GenerationDetails row={row} />
                       </td>
                       <td className="px-5 py-3 text-white/40">
                         {row.ai_content ? SOURCE_LABEL[row.ai_content.source_type] ?? row.ai_content.source_type : '—'}
@@ -851,6 +868,7 @@ export default function AdminAIContent() {
                         {PURPOSE_LABEL[row.purpose] ?? row.purpose}
                       </p>
                       <p className="text-xs text-white/25 mb-3">{formatDateShort(row.created_at)}</p>
+                      <GenerationDetails row={row} />
                       <div className="flex items-center justify-between gap-2">
                         <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium ${
                           row.status === 'published'

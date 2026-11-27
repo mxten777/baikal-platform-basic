@@ -1,18 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getBrands, getCustomers, type Brand } from '@/features/customer-brands/customerBrandService'
 import { getProductServices, type ProductService } from '@/features/product-services/productService'
 import type { AIChannel } from './useAIContent'
 import { BRAND_PRODUCT_PURPOSES, brandProductDefaults, buildBrandProductRequest, type BrandProductPurpose } from './brandProductRequest'
+import type { BrandSelection } from './useAIContent'
 
 const fieldClass = 'admin-input w-full'
 const labelClass = 'mb-1.5 block text-sm font-medium text-white/75'
 const brandName = (brand: Brand) => [brand.name_ko, brand.name_en].filter(Boolean).join(' / ')
 
-export default function BrandProductSource({ channel, tone, additionalInstruction }: {
+export default function BrandProductSource({ channel, tone, additionalInstruction, onChange, disabled }: {
   channel: AIChannel
   tone: string
   additionalInstruction: string
+  onChange: (selection: BrandSelection | null) => void
+  disabled: boolean
 }) {
   const [customerId, setCustomerId] = useState('')
   const [brandId, setBrandId] = useState('')
@@ -29,6 +32,12 @@ export default function BrandProductSource({ channel, tone, additionalInstructio
   const availableProducts = (products.data ?? []).filter(product => product.active && product.brand_id === brandId)
   const selectedProduct = availableProducts.find(product => product.id === productId)
   const error = customers.error || brands.error || products.error
+  const valid = Boolean(selectedBrand && (!productId || selectedProduct) && !error)
+
+  useEffect(() => {
+    onChange(valid ? { brandId, productId: productId || undefined, purpose, audience, keyMessage } : null)
+  }, [onChange, valid, brandId, productId, purpose, audience, keyMessage])
+  useEffect(() => () => onChange(null), [onChange])
 
   function applyDefaults(brand: Brand | undefined, product: ProductService | null) {
     const defaults = brand ? brandProductDefaults(brand, product) : { audience: '', keyMessage: '' }
@@ -54,12 +63,17 @@ export default function BrandProductSource({ channel, tone, additionalInstructio
     brand: selectedBrand, product: selectedProduct ?? null, channel, purpose, tone,
     audience, keyMessage, additionalInstruction,
   }) : null
+  const missingCosmeticFields = selectedProduct?.kind === 'cosmetic'
+    ? ([['ingredients', '성분'], ['cosmetic_effects', '효능·기능'], ['volume', '용량'], ['usage', '사용 방법']] as const)
+      .filter(([key]) => !preview?.product_service?.official_information?.[key]).map(([, label]) => label)
+    : []
 
   if (error) return <p role="alert" className="text-sm text-red-300">브랜드·제품 조회 실패: {error.message}</p>
   if (customers.isLoading || brands.isLoading || products.isLoading) return <p className="text-sm text-white/75">브랜드·제품 목록을 불러오는 중입니다...</p>
 
   return <section className="space-y-4 rounded-xl border border-blue-400/30 bg-blue-500/[0.05] p-4">
-    <p role="status" className="text-sm font-medium text-blue-200">AI 엔진 연동 준비 중: 선택·미리보기만 가능하며 생성 요청은 전송되지 않습니다.</p>
+    <p role="status" className="text-sm font-medium text-blue-200">생성 시 최신 공식 정보를 다시 확인합니다. 결과는 게시 전 검수해 주세요.</p>
+    <fieldset disabled={disabled} className="space-y-4">
     <label className="block"><span className={labelClass}>고객사</span>
       <select className={fieldClass} value={customerId} onChange={e => changeCustomer(e.target.value)}>
         <option value="">전체 고객사</option>
@@ -87,10 +101,10 @@ export default function BrandProductSource({ channel, tone, additionalInstructio
       </select>
     </label>
     <label className="block"><span className={labelClass}>타깃 고객</span>
-      <textarea className={`${fieldClass} min-h-20 resize-y`} value={audience} onChange={e => setAudience(e.target.value)} />
+      <textarea className={`${fieldClass} min-h-20 resize-y`} maxLength={200} value={audience} onChange={e => setAudience(e.target.value)} />
     </label>
     <label className="block"><span className={labelClass}>핵심 메시지</span>
-      <textarea className={`${fieldClass} min-h-20 resize-y`} value={keyMessage} onChange={e => setKeyMessage(e.target.value)} />
+      <textarea className={`${fieldClass} min-h-20 resize-y`} maxLength={2000} value={keyMessage} onChange={e => setKeyMessage(e.target.value)} />
     </label>
     <p className="text-xs leading-relaxed text-white/70">제품 정보는 공식 출처와 확인일이 모두 있어야, 브랜드 정보는 공식 출처가 있어야 자동으로 포함됩니다. 확인 필요 표시와 빈 값은 제외합니다. 직접 입력한 내용도 사용 전 검토하세요.</p>
     {preview && selectedBrand && <div className="space-y-3 rounded-lg border border-white/15 p-3">
@@ -99,10 +113,12 @@ export default function BrandProductSource({ channel, tone, additionalInstructio
       {!preview.brand.official_sources && <p className="text-xs text-amber-300">브랜드 공식 출처 미등록: 공식 상세 정보는 제외됩니다.</p>}
       {selectedProduct && (!selectedProduct.sources.trim() || !selectedProduct.verified_on) &&
         <p className="text-xs text-amber-300">제품 공식 출처 또는 확인일 미등록: 공식 상세 정보는 제외됩니다.</p>}
+      {missingCosmeticFields.length > 0 && <p className="text-xs text-amber-300">확인된 제품 정보 부족: {missingCosmeticFields.join(', ')}. 생성 시 임의 보완하지 않습니다.</p>}
       <details>
-        <summary className="cursor-pointer text-sm text-blue-200">준비된 요청 구조 보기</summary>
+        <summary className="cursor-pointer text-sm text-blue-200">선택 정보 미리보기</summary>
         <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-black/30 p-3 text-xs leading-relaxed text-white/80">{JSON.stringify(preview, null, 2)}</pre>
       </details>
     </div>}
+    </fieldset>
   </section>
 }

@@ -71,6 +71,8 @@ export interface AIHistoryRow {
   created_at: string
   published_content_id: string | null
   hidden_from_status: string | null
+  usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number } | null
+  configured_model: string | null
   ai_content: {
     id: string
     title: string
@@ -79,6 +81,7 @@ export interface AIHistoryRow {
     brand: string
     brand_id: string | null
     product_service_id: string | null
+    source_snapshot: Record<string, unknown> | null
   } | null
 }
 
@@ -95,8 +98,8 @@ export async function getAIContentHistory(showHidden = false, filters: AIHistory
     .from('ai_content_outputs')
     .select(`
       id, channel, purpose, status, output_text, edited_text, created_at,
-      published_content_id, hidden_from_status,
-      ai_content:${contentJoin}(id, title, source_type, content_kind, brand, brand_id, product_service_id)
+      published_content_id, hidden_from_status, usage, configured_model,
+      ai_content:${contentJoin}(id, title, source_type, content_kind, brand, brand_id, product_service_id, source_snapshot)
     `)
     .order('created_at', { ascending: false })
     .limit(50)

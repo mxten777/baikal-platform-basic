@@ -3,6 +3,15 @@ import { supabase } from '@/lib/supabase'
 import { createAIContent, createAIContentOutput, saveAIContentEditedText } from './aiContentService'
 import type { AIHistoryRow, CreateAIContentInput } from './aiContentService'
 import type { AIContentSourceType, Content, Project } from '@/types/models'
+import type { BrandProductPurpose } from './brandProductRequest'
+
+export interface BrandSelection {
+  brandId: string
+  productId?: string
+  purpose: BrandProductPurpose
+  audience: string
+  keyMessage: string
+}
 
 export type AIChannel =
   | 'instagram'
@@ -124,12 +133,60 @@ export function useAIContent() {
     setSaveMessage(null)
   }
 
-  async function generate() {
+  async function generate(selection?: BrandSelection | null) {
     if (generationInFlight.current) return
 
     setError(null)
     if (form.sourceType === 'brand_product') {
-      setError('브랜드·제품 기반 생성은 AI 엔진 연동 준비 중입니다.')
+      if (!selection) {
+        setError('활성 브랜드와 제품·서비스 선택을 확인해 주세요.')
+        return
+      }
+      generationInFlight.current = true
+      setIsLoading(true)
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session) throw new Error('로그인 세션이 없습니다. 다시 로그인해 주세요.')
+        const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-marketing`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
+          body: JSON.stringify({
+            source_type: 'brand_product', brand_id: selection.brandId,
+            ...(selection.productId ? { product_service_id: selection.productId } : {}),
+            channel: form.channel, purpose: selection.purpose, tone: form.tone,
+            audience: selection.audience, key_message: selection.keyMessage,
+            additional_instruction: form.additionalInstruction,
+          }),
+        })
+        const body = await res.json()
+        if (!res.ok || !body.success) {
+          if (typeof body.content === 'string') {
+            setResult(body.content)
+            setEditedTextValue(body.content)
+            setSavedText(body.content)
+            setOutputId(null)
+            setOutputTitle('저장되지 않은 생성 결과')
+            setOutputChannel(form.channel)
+          }
+          throw new Error(body.message ?? `HTTP ${res.status}`)
+        }
+        if (typeof body.content !== 'string' || typeof body.output_id !== 'string') {
+          throw new Error('생성 결과 또는 이력 ID가 올바르지 않습니다. 생성 이력을 확인해 주세요.')
+        }
+        setResult(body.content)
+        setEditedTextValue(body.content)
+        setSavedText(body.content)
+        setOutputId(body.output_id)
+        setOutputTitle('브랜드·제품 콘텐츠')
+        setOutputChannel(form.channel)
+        setSaveError(null)
+        setSaveMessage(null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'AI 콘텐츠 생성에 실패했습니다.')
+      } finally {
+        setIsLoading(false)
+        generationInFlight.current = false
+      }
       return
     }
     setResult('')
