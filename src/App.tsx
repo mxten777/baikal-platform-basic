@@ -51,6 +51,7 @@ const AdminMedia           = lazy(() => import('@/pages/admin/AdminMedia'))
 const AdminTags            = lazy(() => import('@/pages/admin/AdminTags'))
 const AdminExternal        = lazy(() => import('@/pages/admin/AdminExternal'))
 const AdminAIContent       = lazy(() => import('@/pages/admin/AdminAIContent'))
+const AdminCustomerBrands  = lazy(() => import('@/pages/admin/AdminCustomerBrands'))
 const AdminInquiries       = lazy(() => import('@/pages/admin/AdminInquiries'))
 const AdminInquiryDetail   = lazy(() => import('@/pages/admin/AdminInquiryDetail'))
 
@@ -94,6 +95,7 @@ export default function App() {
         <Route path="tags" element={<AdminTags />} />
         <Route path="external" element={<AdminExternal />} />
         <Route path="ai-content" element={<AdminAIContent />} />
+        <Route path="customer-brands" element={<AdminCustomerBrands />} />
         <Route path="inquiries" element={<AdminInquiries />} />
         <Route path="inquiries/:id" element={<AdminInquiryDetail />} />
       </Route>

@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/react'
 
 let inquirySession = false
 function isInquirySession() {
-  if (typeof window !== 'undefined' && /^\/(contact|admin\/inquiries)(\/|$)/.test(window.location.pathname)) {
+  if (typeof window !== 'undefined' && /^\/(contact|admin\/inquiries|admin\/customer-brands)(\/|$)/.test(window.location.pathname)) {
     inquirySession = true
   }
   return inquirySession
