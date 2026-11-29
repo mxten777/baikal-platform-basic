@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
 import type { FeaturedSolution } from '@/lib/solutions'
 
 interface Props {
@@ -7,77 +8,48 @@ interface Props {
 
 export default function FeaturedSolutionCard({ solution }: Props) {
   return (
-    <section className="relative py-20 sm:py-28 bg-[#0a1628]">
-      <div className="absolute top-0 left-0 right-0 h-px bg-white/10" />
+    <section className="pub-section bg-brand-gray" aria-labelledby="partner-solution-title">
+      <div className="pub-container grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+        <div className="lg:col-span-6">
+          <p className="pub-eyebrow">Partner Solution</p>
+          <p className="pub-small mt-3 text-slate-600">{solution.category} · 파트너 솔루션</p>
+          <h2 id="partner-solution-title" className="pub-h2 mt-2">
+            {solution.name}
+          </h2>
+          <p className="pub-body mt-3 font-medium text-brand-heading">{solution.tagline}</p>
+          <p className="pub-body mt-3">{solution.description}</p>
 
-      <div className="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
-        <div className="reveal mb-10 sm:mb-14">
-          <span className="text-xs font-semibold tracking-[0.2em] text-blue-400 uppercase">Partner Solution</span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-start lg:gap-16">
-
-          <div className="reveal-left">
-            <p className="text-xs font-semibold tracking-[0.2em] uppercase text-slate-400 mb-3">
-              {solution.category} · 파트너 솔루션
-            </p>
-            <h2 className="text-4xl sm:text-5xl font-bold tracking-[-0.02em] leading-tight text-white">
-              {solution.name}
-            </h2>
-            <p className="mt-4 text-base sm:text-lg text-slate-200 leading-relaxed max-w-lg break-keep">
-              {solution.tagline}
-            </p>
-            <p className="mt-4 text-sm text-slate-400 leading-relaxed max-w-lg break-keep">
-              {solution.description}
-            </p>
-
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                to={solution.cta.demo}
-                className="rounded-md bg-blue-500 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-400"
-              >
-                데모 신청
-              </Link>
-              <Link
-                to={solution.cta.inquiry}
-                className="rounded-md border border-white/25 px-6 py-3 text-sm font-semibold text-white transition-colors hover:border-white/60 hover:bg-white/5"
-              >
-                도입 상담
-              </Link>
-              <Link
-                to={solution.cta.brochure}
-                className="rounded-md border border-white/25 px-6 py-3 text-sm font-semibold text-white transition-colors hover:border-white/60 hover:bg-white/5"
-              >
-                자료 요청
-              </Link>
-            </div>
-
-            <p className="mt-6 text-xs text-slate-500 leading-relaxed max-w-md break-keep">
-              ※ {solution.partner_note}
-            </p>
-
-            <Link
-              to={`/solutions/${solution.slug}`}
-              className="mt-5 inline-block text-sm text-slate-200 hover:text-white transition-colors"
-            >
-              솔루션 상세 보기 →
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link to={solution.cta.demo} className="pub-btn pub-btn-primary">
+              데모 신청
+            </Link>
+            <Link to={solution.cta.inquiry} className="pub-btn pub-btn-outline-dark">
+              도입 상담
+            </Link>
+            <Link to={solution.cta.brochure} className="pub-btn pub-btn-outline-dark">
+              자료 요청
             </Link>
           </div>
 
-          {/* 주요 기능: 카드 대신 구분선 목록 */}
-          <ul className="reveal border-t border-white/20">
-            {solution.features.map((f, i) => (
-              <li key={f.title} className="flex gap-5 border-b border-white/10 py-5">
-                <span className="font-mono text-xs text-blue-400 tabular-nums pt-1">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <div>
-                  <h3 className="text-sm sm:text-base font-semibold text-white">{f.title}</h3>
-                  <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-400 break-keep">{f.desc}</p>
-                </div>
+          <Link
+            to={`/solutions/${solution.slug}`}
+            className="mt-5 inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-brand-blue hover:text-brand-blue-dark"
+          >
+            솔루션 상세 보기
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
+
+        <div className="lg:col-span-6">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {solution.features.map(f => (
+              <li key={f.title} className="pub-card p-5">
+                <h3 className="text-base font-semibold text-brand-heading">{f.title}</h3>
+                <p className="pub-small mt-1.5 text-brand-ink">{f.desc}</p>
               </li>
             ))}
           </ul>
+          <p className="pub-small mt-5 text-slate-600">※ {solution.partner_note}</p>
         </div>
       </div>
     </section>

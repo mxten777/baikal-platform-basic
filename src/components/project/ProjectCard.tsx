@@ -11,14 +11,14 @@ export default function ProjectCard({ project, className }: ProjectCardProps) {
   return (
     <Link
       to={`/projects/${project.slug}`}
-      className={cn('group block overflow-hidden rounded-xl border border-white/10 bg-[#0d1b30] transition-colors hover:border-blue-400/40', className)}
+      className={cn('group block overflow-hidden rounded-xl border border-brand-line bg-white transition-colors hover:border-brand-blue/40', className)}
     >
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-300/80">
+      <div className="flex items-center justify-between border-b border-brand-line px-5 py-3">
+        <span className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-blue">
           {project.category}
         </span>
         {project.featured && (
-          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
             Featured
           </span>
         )}
@@ -29,7 +29,7 @@ export default function ProjectCard({ project, className }: ProjectCardProps) {
         </h3>
 
         {project.subtitle && (
-          <p className="mt-2 text-sm leading-relaxed text-white/40 line-clamp-2">
+          <p className="mt-2 text-base leading-relaxed text-brand-ink line-clamp-2">
             {project.subtitle}
           </p>
         )}
@@ -40,13 +40,13 @@ export default function ProjectCard({ project, className }: ProjectCardProps) {
             {project.tech_stack.slice(0, 4).map(tech => (
               <span
                 key={tech}
-                className="rounded-md border border-white/[0.07] bg-white/[0.04] px-2 py-0.5 text-[11px] text-white/35 group-hover:border-white/[0.12] group-hover:text-white/50 transition-all duration-300"
+                className="rounded-md border border-brand-line bg-brand-gray px-2 py-1 text-xs text-slate-600 transition-colors group-hover:border-brand-blue/30 group-hover:text-brand-heading"
               >
                 {tech}
               </span>
             ))}
             {project.tech_stack.length > 4 && (
-              <span className="rounded-md border border-white/[0.07] bg-white/[0.04] px-2 py-0.5 text-[11px] text-white/20">
+              <span className="rounded-md border border-brand-line bg-brand-gray px-2 py-1 text-xs text-slate-500">
                 +{project.tech_stack.length - 4}
               </span>
             )}
@@ -55,8 +55,8 @@ export default function ProjectCard({ project, className }: ProjectCardProps) {
 
         {/* Arrow indicator */}
         <div className="mt-5 flex items-center justify-between">
-          <div className="h-px flex-1 bg-white/[0.06] group-hover:bg-blue-500/20 transition-colors duration-300" />
-          <span className="ml-3 text-xs text-white/20 transition-all duration-300 group-hover:translate-x-1.5 group-hover:text-blue-400/70">
+          <div className="h-px flex-1 bg-brand-line transition-colors group-hover:bg-brand-blue/30" />
+          <span className="ml-3 text-sm text-slate-500 transition-colors group-hover:text-brand-blue">
             →
           </span>
         </div>

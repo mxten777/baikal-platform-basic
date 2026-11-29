@@ -107,19 +107,17 @@ export default function AboutPage() {
               </div>
             </div>
 
-            {/* 오른쪽: 이미지 */}
+            {/* 공식 로고만 사용한 브랜드 패널 */}
             <div className="relative lg:pl-8">
-              <div className="aspect-[4/3] rounded-2xl overflow-hidden glass-card">
-                <img 
-                  src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1200&q=80" 
-                  alt="Team collaboration"
-                  className="w-full h-full object-cover opacity-70 group-hover:opacity-85 transition-opacity"
+              <div className="pub-on-dark flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-brand-navy p-10">
+                <img
+                  src="/images/baikal_logo_white.png"
+                  alt="바이칼시스템즈"
+                  width={1200}
+                  height={600}
+                  className="h-auto w-3/4 max-w-md object-contain"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/80 via-transparent to-transparent" />
               </div>
-              {/* 장식 요소 */}
-              <div className="absolute -bottom-6 -left-6 w-32 h-32 rounded-full bg-blue-500/10 blur-3xl" />
-              <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-purple-500/8 blur-2xl" />
             </div>
           </div>
         </div>

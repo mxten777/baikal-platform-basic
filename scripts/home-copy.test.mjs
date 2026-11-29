@@ -4,27 +4,18 @@ import { test } from 'node:test'
 import vm from 'node:vm'
 import ts from 'typescript'
 
-function render() {
+const jsx = (type, props) => ({ type, props })
+
+function render(path, extra = {}) {
   const compiled = ts.transpileModule(
-    readFileSync(new URL('../src/pages/home/HomePage.tsx', import.meta.url), 'utf8'),
+    readFileSync(new URL(path, import.meta.url), 'utf8'),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
   )
-  const jsx = (type, props) => ({ type, props })
   const modules = {
-    react: { useEffect() {} },
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'fragment' },
     'react-router-dom': { Link: 'link' },
-    '@/components/seo/SEOHead': { default: 'seo' },
-    '@/components/project/ProjectCard': { default: 'project-card' },
-    '@/components/content/ContentCard': { default: 'content-card' },
-    '@/components/solution/FeaturedSolutionCard': { default: 'solution-card' },
-    '@/features/projects/useProjects': { useFeaturedProjects(limit) {
-      assert.equal(limit, 6)
-      return { data: Array.from({ length: 6 }, (_, id) => ({ id })), isLoading: false }
-    } },
-    '@/features/contents/useContents': { useContents: () => ({ data: { data: [] }, isLoading: false }) },
-    '@/lib/constants': { SITE_URL: 'https://example.test' },
-    '@/lib/solutions': { FEATURED_SOLUTION: {} },
+    'lucide-react': new Proxy({}, { get: () => 'icon' }),
+    ...extra,
   }
   const exports = {}
   vm.runInNewContext(compiled.outputText, {
@@ -50,9 +41,10 @@ function text(tree) {
 }
 
 test('THE LIT case distinguishes website deployment from unverified CMS and reservation operation', () => {
-  const section = nodes(render()).find(n => n.type === 'section' && text(n).includes('대표 구축 사례'))
-  assert.ok(section)
-  const copy = text(section)
+  const article = nodes(render('../src/components/home/FeaturedSection.tsx'))
+    .find(n => n.type === 'article' && nodes(n).some(c => c.type === 'h2' && text(c) === 'THE LIT'))
+  assert.ok(article)
+  const copy = text(article)
   assert.ok(copy.includes('브랜드 홈페이지 리뉴얼 · 반응형 UI · Supabase 기반 CMS 구현'))
   assert.ok(copy.includes('브랜드 홈페이지 운영 배포'))
   assert.ok(copy.includes('예약은 신청 화면·관련 코드 구현 범위'))
@@ -60,22 +52,33 @@ test('THE LIT case distinguishes website deployment from unverified CMS and rese
   for (const unsupported of ['AI Marketing Engine', 'AI 기반 디지털 플랫폼', '운영 중', 'Powered by BAIKAL AI Platform']) {
     assert.ok(!copy.includes(unsupported), unsupported)
   }
-  const link = nodes(section).find(n => n.type === 'link')
+  const link = nodes(article).find(n => n.type === 'link')
   assert.equal(link.props.to, '/projects/the-lit-digital-renewal')
-  assert.equal(text(link), '사례 자세히 보기 →')
 })
 
-test('THE LIT product describes the implemented reservation screen without payment or integrated operation claims', () => {
-  const product = nodes(render()).find(n => n.type === 'li' && nodes(n).some(child => child.type === 'h3' && text(child) === 'THE LIT'))
-  assert.ok(product)
-  assert.ok(text(product).includes('예약은 신청 화면·관련 코드 구현 범위입니다.'))
-  assert.ok(text(product).includes('예약 신청 화면'))
-  assert.ok(!text(product).includes('예약·결제'))
-  assert.ok(!text(product).includes('통합 운영'))
-  assert.equal(nodes(product).find(n => n.type === 'link').props.to, '/solutions')
+test('featured project query is preserved and the featured case is not listed twice', () => {
+  const projects = [
+    { id: 1, slug: 'the-lit-digital-renewal', title: 'THE LIT' },
+    ...[2, 3, 4, 5, 6].map(id => ({ id, slug: `p-${id}`, title: `P${id}` })),
+  ]
+  const tree = render('../src/components/home/ProjectsSection.tsx', {
+    '@/features/projects/useProjects': { useFeaturedProjects(limit) {
+      assert.equal(limit, 6)
+      return { data: projects, isLoading: false }
+    } },
+  })
+  const hrefs = nodes(tree).filter(n => n.type === 'link').map(n => n.props.to)
+  assert.ok(!hrefs.includes('/projects/the-lit-digital-renewal'))
+  assert.deepEqual(hrefs.filter(h => h.startsWith('/projects/')), ['/projects/p-2', '/projects/p-3', '/projects/p-4', '/projects/p-5'])
+  assert.ok(hrefs.includes('/projects'))
 })
 
-test('featured project query and the three-card display remain unchanged', () => {
-  const cards = nodes(render()).filter(n => n.type === 'project-card')
-  assert.deepEqual(cards.map(n => n.props.project.id), [0, 1, 2])
+test('hero and business areas keep existing destinations and avoid unverified claims', () => {
+  const hero = text(render('../src/components/home/HeroSection.tsx'))
+  const business = render('../src/components/home/BusinessSection.tsx')
+  const hrefs = nodes(business).filter(n => n.type === 'link').map(n => n.props.to)
+  for (const to of ['/solutions', '/projects', '/services', '/solutions/baikal-ai-engine']) assert.ok(hrefs.includes(to), to)
+  for (const unsupported of ['고객사', '%', '명 이상', '건 이상']) {
+    assert.ok(!hero.includes(unsupported) && !text(business).includes(unsupported), unsupported)
+  }
 })

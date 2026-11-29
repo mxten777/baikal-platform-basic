@@ -6,27 +6,22 @@ const ACCENT = '#3b82f6'
 
 const CAPABILITIES = [
   {
-    icon: '✍️',
     title: 'AI Content Engine',
     items: ['Blog', 'Instagram', 'Threads', 'Marketing'],
   },
   {
-    icon: '📄',
     title: 'Document Intelligence',
     items: ['PDF', 'Word', 'Excel', 'HWP', 'OCR', 'RAG'],
   },
   {
-    icon: '🤖',
     title: 'AI Agent',
     items: ['Report', 'Email', 'Automation', 'Analysis'],
   },
   {
-    icon: '🔌',
     title: 'API Platform',
     items: ['FastAPI', 'REST API', 'Docker', 'Multi Project'],
   },
   {
-    icon: '🏢',
     title: 'Enterprise AI',
     items: ['Private AI', 'On-Premise', 'RBAC', 'Audit Log'],
   },
@@ -34,7 +29,6 @@ const CAPABILITIES = [
 
 const POWERED_BY = [
   {
-    icon: '🎭',
     name: 'THE LIT',
     href: 'https://thelit.kr',
     external: true,
@@ -43,7 +37,6 @@ const POWERED_BY = [
     accent: '#f59e0b',
   },
   {
-    icon: '🛡️',
     name: 'SafeLyn',
     href: '/solutions/safelyn',
     external: false,
@@ -52,7 +45,6 @@ const POWERED_BY = [
     accent: '#10b981',
   },
   {
-    icon: '⚙️',
     name: 'BAIKAL Platform',
     href: '/solutions',
     external: false,
@@ -68,10 +60,10 @@ const USE_CASES = [
 ]
 
 const ARCH_STEPS = [
-  { label: 'AI Engine', sub: 'FastAPI · Docker · LLM', icon: '⚡' },
-  { label: 'Products', sub: 'THE LIT · SafeLyn · Platform', icon: '📦' },
-  { label: 'Customer Solutions', sub: '맞춤 구축 · 화이트라벨', icon: '🏗️' },
-  { label: 'Operation', sub: 'Admin · Monitoring · Cron', icon: '🔧' },
+  { label: 'AI Engine', sub: 'FastAPI · Docker · LLM' },
+  { label: 'Products', sub: 'THE LIT · SafeLyn · Platform' },
+  { label: 'Customer Solutions', sub: '맞춤 구축 · 화이트라벨' },
+  { label: 'Operation', sub: 'Admin · Monitoring · Cron' },
 ]
 
 export default function BaikalAIEnginePage() {
@@ -122,7 +114,7 @@ export default function BaikalAIEnginePage() {
             </span>
           </div>
 
-          <h1 className="text-[clamp(2.8rem,7vw,7rem)] font-black leading-[1.05] tracking-[-0.02em] text-white">
+          <h1 className="font-black leading-[1.05] tracking-[-0.02em] text-white">
             BAIKAL AI Engine
           </h1>
           <p className="mt-4 text-2xl sm:text-3xl font-black text-white/30 leading-tight">
@@ -156,7 +148,8 @@ export default function BaikalAIEnginePage() {
       {/* ===== OVERVIEW ===== */}
       <section className="bg-[#080808] pb-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8 pt-4">
-          <div className="max-w-2xl mb-16">
+          <div className="mb-16 grid items-center gap-8 lg:grid-cols-[1fr_0.95fr]">
+            <div className="max-w-2xl">
             <div className="flex items-center gap-3 mb-6">
               <div className="h-px w-8" style={{ background: ACCENT }} />
               <span className="section-label">OVERVIEW</span>
@@ -166,6 +159,15 @@ export default function BaikalAIEnginePage() {
               콘텐츠 자동화, 문서 처리, AI 에이전트, API 인프라를 단일 엔진으로 통합하여
               모든 프로젝트가 동일한 엔진을 공유한다.
             </p>
+            </div>
+            <img
+              src="/images/brand/baikal-ai-engine.webp"
+              alt="AI Engine의 핵심 엔진과 연결된 서비스 모듈을 표현한 3D 비주얼"
+              width={1672}
+              height={941}
+              loading="lazy"
+              className="w-full rounded-xl object-cover"
+            />
           </div>
 
           {/* ===== CORE CAPABILITIES ===== */}
@@ -185,10 +187,7 @@ export default function BaikalAIEnginePage() {
                     style={{ background: `${ACCENT}20` }}
                   />
                   <div className="relative">
-                    <span className="text-3xl block mb-3 transition-transform group-hover:scale-110 duration-300">
-                      {cap.icon}
-                    </span>
-                    <span className="text-[10px] font-mono tracking-widest text-white/15 block mb-2">
+                    <span className="text-sm font-semibold tabular-nums text-brand-blue block mb-3">
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <h3 className="text-sm font-bold text-white mb-3">{cap.title}</h3>
@@ -224,7 +223,6 @@ export default function BaikalAIEnginePage() {
                   />
                   <div className="relative">
                     <div className="flex items-center gap-3 mb-4">
-                      <span className="text-2xl">{p.icon}</span>
                       <h3 className="text-sm font-bold text-white">{p.name}</h3>
                     </div>
                     <ul className="space-y-1.5 mb-5">
@@ -295,7 +293,7 @@ export default function BaikalAIEnginePage() {
                       <div className="absolute inset-0 rounded-2xl pointer-events-none" style={{ background: `${ACCENT}05` }} />
                     )}
                     <div className="relative">
-                      <span className="text-xl block mb-1">{step.icon}</span>
+                      <span className="text-sm font-semibold tabular-nums text-brand-blue block mb-1">{String(i + 1).padStart(2, '0')}</span>
                       <p className="text-sm font-bold text-white">{step.label}</p>
                       <p className="text-[11px] text-white/25 mt-0.5">{step.sub}</p>
                     </div>

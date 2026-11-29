@@ -59,7 +59,7 @@ export default function ArticleListPage() {
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-32 text-center">
-              <span className="text-4xl mb-4">✍️</span>
+              <span className="mb-4 text-sm font-semibold uppercase tracking-widest text-brand-blue">Baikal Lab</span>
               <p className="text-white/30 mb-6">{config.title}을(를) 준비 중입니다</p>
               <div className="flex items-center gap-3">
                 <Link

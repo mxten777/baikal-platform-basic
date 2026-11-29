@@ -153,7 +153,7 @@ export default function ProjectListPage() {
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-32 text-center">
-              <span className="text-4xl mb-4">🔍</span>
+              <span className="mb-4 text-sm font-semibold uppercase tracking-widest text-brand-blue">No results</span>
               <p className="text-white/30">
                 {searchQuery
                   ? `"${searchQuery}"에 해당하는 프로젝트가 없습니다.`

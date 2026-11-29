@@ -1,39 +1,40 @@
 import SEOHead from '@/components/seo/SEOHead'
 import { Link } from 'react-router-dom'
+import { Bot, Database, Globe, PenLine, Search, Workflow } from 'lucide-react'
 
 const SERVICES = [
   {
-    icon: '⚡',
+    Icon: Workflow,
     title: 'AI MVP 개발',
     desc: '아이디어를 2~4주 만에 작동하는 AI 제품으로. 빠른 검증과 시장 피드백에 집중합니다.',
     tags: ['LLM 응용', 'AI 에이전트', 'RAG 시스템'],
   },
   {
-    icon: '🤖',
+    Icon: Bot,
     title: 'AI 에이전트 구축',
     desc: '복잡한 업무 흐름을 자동화하는 AI 에이전트 설계 및 구현.',
     tags: ['LangChain', 'AutoGen', '워크플로우 자동화'],
   },
   {
-    icon: '🔍',
+    Icon: Search,
     title: 'RAG 시스템',
     desc: '기업 내부 지식기반을 AI와 연결하는 검색 증강 생성 시스템.',
     tags: ['Vector DB', '시맨틱 검색', 'LLM 통합'],
   },
   {
-    icon: '📊',
+    Icon: Database,
     title: 'AI 데이터 파이프라인',
     desc: '데이터 수집부터 AI 모델 학습에 이르는 엔드투엔드 파이프라인.',
     tags: ['Python', 'FastAPI', 'Supabase'],
   },
   {
-    icon: '🌐',
+    Icon: Globe,
     title: 'AI SaaS 플랫폼',
     desc: '스케일링 가능한 AI 서비스 플랫폼 소프트웨어 개발 및 아키텍처 설계.',
     tags: ['React', 'TypeScript', 'Supabase'],
   },
   {
-    icon: '📝',
+    Icon: PenLine,
     title: '테크 콘텐츠 & SEO',
     desc: 'AI 제품의 테크 로드맵과 개발 로그를 콘텐츠로 전환. 기술 SEO 전략.',
     tags: ['기술 아티클', '개발 로그', 'SEO'],
@@ -83,7 +84,7 @@ export default function ServicesPage() {
                 }`} />
                 
                 <div className="relative">
-                  <span className="text-5xl block transition-transform group-hover:scale-110 duration-300">{s.icon}</span>
+                  <s.Icon className="h-8 w-8 text-brand-blue" aria-hidden />
                   <h3 className={`mt-4 text-lg font-bold text-white transition-colors duration-300 ${
                     idx % 3 === 0 ? 'group-hover:text-blue-400' : idx % 3 === 1 ? 'group-hover:text-purple-400' : 'group-hover:text-cyan-400'
                   }`}>{s.title}</h3>

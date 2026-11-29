@@ -1,0 +1,304 @@
+/*
+ * 공개 홈페이지 전용 스타일 (STEP 3)
+ * 모든 규칙은 .public-site 범위에 한정되어 관리자·로그인 화면에 영향을 주지 않습니다.
+ */
+
+.public-site {
+  --pub-navy: #0b1628;
+  --pub-blue: #2563eb;
+  --pub-white: #ffffff;
+  --pub-gray: #f4f6f9;
+  --pub-ink: #334155;
+  background-color: var(--pub-white);
+}
+
+.public-site main {
+  background-color: var(--pub-white);
+}
+
+.public-site :is(.pub-small, .pub-h2, .pub-h3) {
+  text-wrap: balance;
+}
+
+/* ── 레이아웃 ─────────────────────────────── */
+.public-site .pub-container {
+  @apply mx-auto w-full max-w-content px-5 md:px-8;
+}
+
+.public-site .pub-section {
+  @apply py-14 md:py-16 lg:py-20;
+}
+
+/* ── 타이포 ───────────────────────────────── */
+.public-site .pub-h1 {
+  @apply font-bold text-white;
+  font-size: 30px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.public-site .pub-h2 {
+  @apply font-semibold text-brand-heading;
+  font-size: 26px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+}
+.public-site .pub-h3 {
+  @apply font-semibold text-brand-heading;
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+.public-site .pub-body {
+  @apply text-brand-ink;
+  font-size: 16px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+.public-site .pub-small {
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.public-site .pub-eyebrow {
+  @apply font-semibold uppercase text-brand-blue;
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+}
+
+@media (min-width: 768px) {
+  .public-site .pub-h1 { font-size: 44px; line-height: 1.2; }
+  .public-site .pub-h2 { font-size: 32px; }
+  .public-site .pub-h3 { font-size: 22px; }
+  .public-site .pub-body { font-size: 17px; }
+}
+
+/* Existing public routes share the STEP 3 light-content and navy-hero system. */
+.public-site .public-route-content > section[class*="bg-[#080808]"] {
+  background-color: var(--pub-white);
+}
+
+.public-site .public-route-content > section:first-child[class*="bg-[#080808]"] {
+  background-color: var(--pub-navy);
+  padding-top: 4rem !important;
+  padding-bottom: 4rem !important;
+}
+
+.public-site .public-route-content > section:first-child[class*="bg-[#080808]"] [class*="text-white/"] {
+  color: #cbd5e1 !important;
+}
+
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) {
+  padding-top: 4rem;
+  padding-bottom: 4rem;
+}
+
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) [class~="text-white"] {
+  color: #0f172a !important;
+}
+
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) [class*="text-white/"] {
+  color: #475569 !important;
+}
+
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) p:not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]) {
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) .glass-card {
+  border-color: #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 5%);
+  backdrop-filter: none;
+}
+
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) .glass-card:hover {
+  transform: none;
+  border-color: #bfdbfe;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 7%);
+}
+
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) [class*="border-white/"] {
+  border-color: #e2e8f0 !important;
+}
+
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) [class*="bg-white/"] {
+  background-color: #f4f6f9 !important;
+}
+
+.public-site .public-route-content > div {
+  background-color: #fff;
+  color: #334155;
+}
+
+.public-site .public-route-content > div [class~="text-white"] {
+  color: #0f172a !important;
+}
+
+.public-site .public-route-content > div [class*="text-white/"] {
+  color: #475569 !important;
+}
+
+.public-site .public-route-content > section:not(:first-child) .section-label,
+.public-site .public-route-content > div .section-label {
+  color: #2563eb;
+}
+
+.public-site .public-route-content > div p:not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]) {
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.public-site .public-route-content > div [class*="border-white/"] {
+  border-color: #e2e8f0 !important;
+}
+
+.public-site .public-route-content > div [class*="bg-white/"] {
+  background-color: #f4f6f9 !important;
+}
+
+.public-site .public-route-content > div .glass-card {
+  border-color: #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 5%);
+  backdrop-filter: none;
+}
+
+.public-site .public-route-content .glass-card,
+.public-site .public-route-content :is(div, article, a)[class*="rounded-2xl"] {
+  border-radius: 12px;
+}
+
+.public-site .public-route-content a[class*="rounded-full"],
+.public-site .public-route-content button[class*="rounded-full"] {
+  min-height: 44px;
+  border-radius: 8px !important;
+}
+
+.public-site .public-route-content [class*="text-[10px]"],
+.public-site .public-route-content [class*="text-[11px]"] {
+  font-size: 12px !important;
+}
+
+.public-site .public-route-content h1 {
+  font-size: 30px !important;
+  line-height: 1.2;
+}
+
+.public-site .public-route-content .gradient-text {
+  animation: none;
+  background: none;
+  color: #2563eb;
+}
+
+.public-site .public-route-content .prose-content {
+  --tw-prose-body: #334155;
+  --tw-prose-headings: #0f172a;
+  --tw-prose-links: #2563eb;
+  --tw-prose-bold: #0f172a;
+  --tw-prose-counters: #64748b;
+  --tw-prose-bullets: #94a3b8;
+  --tw-prose-hr: #e2e8f0;
+  --tw-prose-quotes: #334155;
+  --tw-prose-quote-borders: #cbd5e1;
+  --tw-prose-captions: #64748b;
+  --tw-prose-code: #1d4ed8;
+  --tw-prose-pre-bg: #f1f5f9;
+  --tw-prose-th-borders: #cbd5e1;
+  --tw-prose-td-borders: #e2e8f0;
+}
+
+.public-site .public-route-content :is(.animate-float, .animate-pulse-glow, .animate-gradient, .animate-pulse) {
+  animation: none !important;
+}
+
+@media (min-width: 768px) {
+  .public-site .public-route-content h1 {
+    font-size: 44px !important;
+  }
+
+  .public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) p:not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]),
+  .public-site .public-route-content > div p:not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]) {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 767px) {
+  .public-site .public-route-content > section:first-child[class*="bg-[#080808]"] {
+    padding-top: 3rem !important;
+    padding-bottom: 3rem !important;
+  }
+
+  .public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) {
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+  }
+}
+
+/* 네이비 배경 위 텍스트 */
+.public-site .pub-on-dark .pub-h2,
+.public-site .pub-on-dark .pub-h3 {
+  @apply text-white;
+}
+.public-site .pub-on-dark .pub-body {
+  @apply text-slate-300;
+}
+.public-site .pub-on-dark .pub-eyebrow {
+  @apply text-brand-blue-light;
+}
+
+/* ── 버튼 (반경 8px, 최소 터치 44px) ─────────── */
+.public-site .pub-btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border px-6 text-[15px] font-semibold transition-colors duration-200;
+  min-height: 48px;
+}
+.public-site .pub-btn-primary {
+  @apply border-brand-blue bg-brand-blue text-white hover:border-brand-blue-dark hover:bg-brand-blue-dark;
+}
+.public-site .pub-btn-outline-light {
+  @apply border-white/40 bg-transparent text-white hover:border-white hover:bg-white/10;
+}
+.public-site .pub-btn-outline-dark {
+  @apply border-brand-heading/30 bg-white text-brand-heading hover:border-brand-heading hover:bg-brand-gray;
+}
+
+/* ── 카드 (반경 12px) ─────────────────────── */
+.public-site .pub-card {
+  @apply rounded-xl border border-brand-line bg-white;
+}
+
+/* ── 접근성 ───────────────────────────────── */
+.public-site a:focus-visible,
+.public-site button:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.public-site .pub-on-light a:focus-visible,
+.public-site .pub-on-light button:focus-visible {
+  outline-color: #2563eb;
+}
+
+.public-site .pub-skip-link {
+  @apply absolute left-4 top-2 z-[10000] -translate-y-24 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-navy;
+}
+.public-site .pub-skip-link:focus {
+  @apply translate-y-0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-site *,
+  .public-site *::before,
+  .public-site *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

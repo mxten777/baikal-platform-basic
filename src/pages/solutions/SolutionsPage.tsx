@@ -1,10 +1,27 @@
 import { Link } from 'react-router-dom'
 import SEOHead from '@/components/seo/SEOHead'
 import { SITE_URL } from '@/lib/constants'
+import { Bot, Globe, LockKeyhole, ShieldCheck, Workflow, type LucideIcon } from 'lucide-react'
 
-const PRODUCTS = [
+type Product = {
+  Icon: LucideIcon
+  name: string
+  tagline: string
+  desc: string
+  tags: string[]
+  href: string
+  cta: string
+  accentColor: string
+  border: string
+  glow: string
+  label: string
+  available: boolean
+  external: boolean
+}
+
+const PRODUCTS: Product[] = [
   {
-    icon: '🤖',
+    Icon: Bot,
     name: 'BAIKAL AI Engine',
     tagline: 'BAIKAL 제품과 고객 서비스를 구동하는 공통 AI 실행 엔진',
     desc: 'FastAPI·Docker 기반으로 콘텐츠 생성, 문서 처리, 자동화 기능을 제공하는 BAIKAL의 핵심 AI 인프라',
@@ -19,7 +36,7 @@ const PRODUCTS = [
     external: false,
   },
   {
-    icon: '🛡️',
+    Icon: ShieldCheck,
     name: 'SafeLyn',
     tagline: '안전점검을 디지털로 전환하는 스마트 안전관리',
     desc: '모바일 체크리스트, 실시간 위험 알림, 법정 서류 자동화로 현장 안전 관리 효율을 높입니다.',
@@ -34,7 +51,7 @@ const PRODUCTS = [
     external: false,
   },
   {
-    icon: '🎭',
+    Icon: Globe,
     name: 'THE LIT',
     tagline: '공간 운영 올인원 플랫폼',
     desc: '공연·전시·강좌·공간 예약을 통합 운영하는 복합문화공간 플랫폼.',
@@ -49,7 +66,7 @@ const PRODUCTS = [
     external: true,
   },
   {
-    icon: '🔒',
+    Icon: LockKeyhole,
     name: 'Private AI',
     tagline: '폐쇄망에서도 작동하는 AI 플랫폼',
     desc: '인터넷 단절 환경(폐쇄망)에 설치하는 RAG 기반 문서검색·AI 답변 시스템. 공공기관·군·금융 특화.',
@@ -64,7 +81,7 @@ const PRODUCTS = [
     external: false,
   },
   {
-    icon: '⚡',
+    Icon: Workflow,
     name: 'AI Automation',
     tagline: '반복 업무를 AI 에이전트로 자동화',
     desc: 'RPA·회의록·보조금 신청·재무 자동화까지. BAIKAL AI Engine 기반 업무 자동화 플랫폼.',
@@ -136,7 +153,7 @@ export default function SolutionsPage() {
                 <div className="relative">
                   <div className="flex items-start justify-between mb-6">
                     <div className="flex items-center gap-4">
-                      <span className="text-4xl">{p.icon}</span>
+                      <p.Icon className="mt-1 h-8 w-8 text-brand-blue" aria-hidden />
                       <div>
                         <span className={`text-[10px] font-mono text-white/20`}>{String(idx + 1).padStart(2, '0')}</span>
                         <h2 className={`text-xl font-black text-white group-hover:${p.label.replace('text-', 'text-')} transition-colors`}>

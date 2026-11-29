@@ -17,7 +17,7 @@ function getHostname(url: string): string {
 
 const CHANNEL_DOT: Record<string, string> = {
   youtube: 'bg-red-500',
-  x_post: 'bg-white/40',
+  x_post: 'bg-slate-500',
   instagram: 'bg-pink-500',
   reels: 'bg-violet-500',
   rss: 'bg-orange-400',
@@ -45,7 +45,7 @@ export default function ContentCard({ content, variant = 'default', className }:
   const reelsYoutubeUrl = isReels ? (content.source_raw?.youtube_url as string | undefined) || null : null
   const isExternal = ['rss', 'x_post', 'instagram', 'youtube', 'external_link'].includes(content.content_type)
     && !!content.source_url
-  const dot = CHANNEL_DOT[content.content_type] ?? 'bg-white/20'
+  const dot = CHANNEL_DOT[content.content_type] ?? 'bg-slate-400'
   const linkProps = isExternal
     ? { href: content.source_url ?? href, target: '_blank', rel: 'noopener noreferrer' }
     : { href }
@@ -137,23 +137,56 @@ export default function ContentCard({ content, variant = 'default', className }:
     )
   }
 
-  return (
-    <div className={cn('glass-card group overflow-hidden rounded-2xl', className)}>
-      <div className="aspect-video overflow-hidden bg-white/[0.03]">
-        {content.thumbnail_url ? (
-          <img
-            src={content.thumbnail_url}
-            alt={content.title}
-            className="h-full w-full object-cover opacity-80 transition-all duration-500 group-hover:opacity-95 group-hover:scale-[1.03]"
-            loading="lazy"
-          />
-        ) : (
-          <div className="h-full w-full flex items-end bg-[#0d1b30] border-b border-white/10 p-5">
-            <span className="text-xs font-semibold tracking-[0.2em] uppercase text-blue-300/70">
+  if (!content.thumbnail_url) {
+    // 썸네일이 없는 콘텐츠는 빈 이미지 영역 없이 텍스트 중심 카드로 표시한다.
+    return (
+      <div className={cn('glass-card group self-start overflow-hidden rounded-2xl border-l-4 !border-l-brand-blue', className)}>
+        <div className="p-6 md:p-7">
+          <div className="flex items-center gap-2">
+            <span className={cn('h-1.5 w-1.5 flex-shrink-0 rounded-full', dot)} />
+            <span className="text-xs font-semibold uppercase tracking-widest text-brand-blue">
               {CONTENT_TYPES_KO[content.content_type] ?? content.content_type}
             </span>
           </div>
-        )}
+
+          <h3 className="mt-4 line-clamp-3 break-keep text-xl font-bold leading-snug text-brand-heading transition-colors group-hover:text-brand-blue">
+            {isExternal ? (
+              <a href={content.source_url ?? '#'} target="_blank" rel="noopener noreferrer">
+                {content.title}
+              </a>
+            ) : (
+              <Link to={href}>{content.title}</Link>
+            )}
+          </h3>
+
+          {content.summary && (
+            <p className="mt-3 line-clamp-3 break-keep text-[15px] leading-relaxed text-brand-ink">
+              {content.summary}
+            </p>
+          )}
+
+          <div className="mt-5 flex items-center justify-between text-sm text-slate-500">
+            {content.published_at && <span>{formatDateShort(content.published_at)}</span>}
+            {isExternal && content.source_url ? (
+              <span className="max-w-[160px] truncate text-xs">{getHostname(content.source_url)}</span>
+            ) : (
+              <span className="text-brand-blue transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden>→</span>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={cn('glass-card group overflow-hidden rounded-2xl', className)}>
+      <div className="aspect-video overflow-hidden bg-white/[0.03]">
+        <img
+          src={content.thumbnail_url}
+          alt={content.title}
+          className="h-full w-full object-cover opacity-80 transition-all duration-500 group-hover:opacity-95 group-hover:scale-[1.03]"
+          loading="lazy"
+        />
       </div>
 
       <div className="p-7">

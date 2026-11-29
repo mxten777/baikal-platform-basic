@@ -1,11 +1,12 @@
 import { useSearchParams } from 'react-router-dom'
 import SEOHead from '@/components/seo/SEOHead'
+import { AtSign, Globe2, Mail, MessageCircle } from 'lucide-react'
 
 const CONTACT_ITEMS = [
-  { icon: '📧', label: '업무 이메일', value: 'jngdy@baikalsys.kr', href: 'mailto:jngdy@baikalsys.kr' },
-  { icon: '📩', label: '네이버 메일', value: 'jngdy@naver.com', href: 'mailto:jngdy@naver.com' },
-  { icon: '🌐', label: '웹사이트', value: 'www.baikalsys.kr', href: 'https://www.baikalsys.kr' },
-  { icon: '🐦', label: 'X (Twitter)', value: '@baikal_ai', href: 'https://x.com/baikal_ai' },
+  { Icon: Mail, label: '업무 이메일', value: 'jngdy@baikalsys.kr', href: 'mailto:jngdy@baikalsys.kr' },
+  { Icon: AtSign, label: '네이버 메일', value: 'jngdy@naver.com', href: 'mailto:jngdy@naver.com' },
+  { Icon: Globe2, label: '웹사이트', value: 'www.baikalsys.kr', href: 'https://www.baikalsys.kr' },
+  { Icon: MessageCircle, label: 'X (Twitter)', value: '@baikal_ai', href: 'https://x.com/baikal_ai' },
 ]
 
 const INQUIRY_LABELS: Record<string, { title: string; subtitle: string; items: string[] }> = {
@@ -94,8 +95,8 @@ export default function ContactPage() {
       <section className="bg-[#080808] pb-24">
         <div className="absolute top-0 left-0 right-0 hidden" />
         <div className="mx-auto max-w-3xl px-6 lg:px-8 pt-12">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {CONTACT_ITEMS.map(c => (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {CONTACT_ITEMS.map(({ Icon, ...c }) => (
               <a
                 key={c.label}
                 href={c.href}
@@ -103,7 +104,7 @@ export default function ContactPage() {
                 rel={c.href.startsWith('http') ? 'noopener noreferrer' : undefined}
                 className="glass-card group rounded-2xl p-6 text-center block"
               >
-                <span className="text-3xl">{c.icon}</span>
+                <Icon className="mx-auto h-7 w-7 text-brand-blue" aria-hidden />
                 <p className="mt-3 text-[10px] font-semibold uppercase tracking-widest text-white/25">{c.label}</p>
                 <p className="mt-1 text-sm text-white/60 group-hover:text-white transition-colors break-all">{c.value}</p>
               </a>

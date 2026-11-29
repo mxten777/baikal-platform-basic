@@ -175,7 +175,7 @@ export default function ContentHubPage() {
             </>
           ) : (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-32 text-center">
-              <span className="text-4xl mb-4">📝</span>
+              <span className="mb-4 text-sm font-semibold uppercase tracking-widest text-brand-blue">Content</span>
               <p className="text-white/30">콘텐츠가 없습니다.</p>
             </div>
           )}

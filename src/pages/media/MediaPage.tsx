@@ -12,10 +12,10 @@ interface MediaFile {
 }
 
 const MEDIA_TYPES = [
-  { icon: '🎥', title: 'YouTube', desc: 'AI 개발 과정을 담은 영상 콘텐츠' },
-  { icon: '🎤', title: '포드캐스트', desc: '(예정) AI 개발 사례 토크' },
-  { icon: '📸', title: '이미지 자산', desc: '프로젝트 모험샷, UI 스크린샷' },
-  { icon: '📊', title: '발표자료', desc: 'AI 개발 사례 프레젠테이션 슬라이드' },
+  { title: 'YouTube', desc: 'AI 개발 과정을 담은 영상 콘텐츠' },
+  { title: '포드캐스트', desc: '(예정) AI 개발 사례 토크' },
+  { title: '이미지 자산', desc: '프로젝트 모험샷, UI 스크린샷' },
+  { title: '발표자료', desc: 'AI 개발 사례 프레젠테이션 슬라이드' },
 ]
 
 export default function MediaPage() {
@@ -83,9 +83,9 @@ export default function MediaPage() {
       <section className="bg-[#080808] pb-24">
         <div className="mx-auto max-w-7xl px-6 lg:px-8 pt-10">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {MEDIA_TYPES.map(m => (
+            {MEDIA_TYPES.map((m, index) => (
               <div key={m.title} className="glass-card rounded-2xl p-6">
-                <span className="text-3xl">{m.icon}</span>
+                <span className="text-sm font-semibold tabular-nums text-brand-blue">{String(index + 1).padStart(2, '0')}</span>
                 <h3 className="mt-4 font-bold text-white/80">{m.title}</h3>
                 <p className="mt-1.5 text-sm text-white/30 leading-relaxed">{m.desc}</p>
               </div>
@@ -100,7 +100,7 @@ export default function MediaPage() {
               </div>
             ) : images.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-24 text-center">
-                <span className="text-5xl mb-4">🖼️</span>
+                <span className="mb-4 text-sm font-semibold uppercase tracking-widest text-brand-blue">Images</span>
                 <p className="text-white/30">등록된 이미지가 없습니다</p>
               </div>
             ) : (
@@ -141,7 +141,7 @@ export default function MediaPage() {
                     rel="noopener noreferrer"
                     className="group flex flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-white/[0.04] border border-white/[0.06] hover:border-red-400/30 transition-colors aspect-video"
                   >
-                    <span className="text-4xl">📄</span>
+                    <span className="text-sm font-semibold uppercase tracking-widest text-brand-blue">PDF</span>
                     <p className="truncate w-full px-3 text-center text-xs text-white/60 group-hover:text-white/80 transition-colors">{pdf.name}</p>
                   </a>
                 ))}

@@ -71,7 +71,6 @@ export default function SolutionDetailPage() {
               background: `${solution.accent_hex}0a`,
             }}
           >
-            <span className="text-sm">{solution.logo_emoji}</span>
             <span
               className="text-[10px] font-bold tracking-[0.2em] uppercase"
               style={{ color: solution.accent_hex }}
@@ -147,12 +146,7 @@ export default function SolutionDetailPage() {
                     style={{ background: `${solution.accent_hex}20` }}
                   />
                   <div className="relative">
-                    <span className="text-4xl block mb-4 transition-transform group-hover:scale-110 duration-300">
-                      {f.icon}
-                    </span>
-                    <span
-                      className="text-[10px] font-mono tracking-widest text-white/15 block mb-2"
-                    >
+                    <span className="text-sm font-semibold tabular-nums text-brand-blue block mb-3">
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <h3 className="text-sm font-bold text-white mb-2">{f.title}</h3>
@@ -211,7 +205,7 @@ export default function SolutionDetailPage() {
             }}
           >
             <div className="flex items-start gap-3">
-              <span className="text-lg mt-0.5 shrink-0">ℹ️</span>
+              <span className="mt-0.5 shrink-0 text-sm font-semibold text-brand-blue">i</span>
               <div>
                 <h3 className="text-sm font-bold text-white/70 mb-1">파트너십 안내</h3>
                 <p className="text-xs sm:text-sm text-white/35 leading-relaxed">
@@ -224,7 +218,7 @@ export default function SolutionDetailPage() {
           {/* 향후 확장 예정 영역 안내 */}
           <div className="rounded-2xl border border-white/[0.05] bg-white/[0.02] p-6 mb-16">
             <div className="flex items-start gap-3">
-              <span className="text-lg mt-0.5 shrink-0">🔭</span>
+              <span className="mt-0.5 shrink-0 text-sm font-semibold text-brand-blue">+</span>
               <div>
                 <h3 className="text-sm font-bold text-white/40 mb-1">향후 확장 예정</h3>
                 <p className="text-xs text-white/20 leading-relaxed">
