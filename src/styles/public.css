@@ -91,43 +91,43 @@
   color: #cbd5e1 !important;
 }
 
-.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) {
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) {
   padding-top: 4rem;
   padding-bottom: 4rem;
 }
 
-.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) [class~="text-white"] {
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) [class~="text-white"]:not(.pub-on-dark *):not(a[class*="bg-blue"]):not(button[class*="bg-blue"]) {
   color: #0f172a !important;
 }
 
-.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) [class*="text-white/"] {
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) [class*="text-white/"]:not(.pub-on-dark *) {
   color: #475569 !important;
 }
 
-.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) p:not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]) {
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) p:not(.pub-on-dark *):not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]) {
   font-size: 16px;
   line-height: 1.7;
 }
 
-.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) .glass-card {
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) .glass-card:not(.pub-on-dark *) {
   border-color: #e2e8f0;
-  border-radius: 12px;
+  border-radius: 4px;
   background: #fff;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 5%);
+  box-shadow: none;
   backdrop-filter: none;
 }
 
-.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) .glass-card:hover {
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) .glass-card:not(.pub-on-dark *):hover {
   transform: none;
   border-color: #bfdbfe;
-  box-shadow: 0 8px 24px rgb(15 23 42 / 7%);
+  box-shadow: none;
 }
 
-.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) [class*="border-white/"] {
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) [class*="border-white/"]:not(.pub-on-dark *) {
   border-color: #e2e8f0 !important;
 }
 
-.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) [class*="bg-white/"] {
+.public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) [class*="bg-white/"]:not(.pub-on-dark *) {
   background-color: #f4f6f9 !important;
 }
 
@@ -164,21 +164,21 @@
 
 .public-site .public-route-content > div .glass-card {
   border-color: #e2e8f0;
-  border-radius: 12px;
+  border-radius: 4px;
   background: #fff;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 5%);
+  box-shadow: none;
   backdrop-filter: none;
 }
 
 .public-site .public-route-content .glass-card,
 .public-site .public-route-content :is(div, article, a)[class*="rounded-2xl"] {
-  border-radius: 12px;
+  border-radius: 4px;
 }
 
 .public-site .public-route-content a[class*="rounded-full"],
 .public-site .public-route-content button[class*="rounded-full"] {
   min-height: 44px;
-  border-radius: 8px !important;
+  border-radius: 4px !important;
 }
 
 .public-site .public-route-content [class*="text-[10px]"],
@@ -223,7 +223,7 @@
     font-size: 44px !important;
   }
 
-  .public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) p:not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]),
+  .public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) p:not(.pub-on-dark *):not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]),
   .public-site .public-route-content > div p:not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]) {
     font-size: 17px;
   }
@@ -235,7 +235,7 @@
     padding-bottom: 3rem !important;
   }
 
-  .public-site .public-route-content > section:not(:first-child):not(.pub-on-dark):not(:has(.pub-on-dark)) {
+  .public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) {
     padding-top: 3rem;
     padding-bottom: 3rem;
   }

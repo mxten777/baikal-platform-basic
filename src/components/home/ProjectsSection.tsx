@@ -2,63 +2,108 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useFeaturedProjects } from '@/features/projects/useProjects'
 
-// 대표 프로젝트(THE LIT)는 별도 섹션에서 소개하므로 목록에서는 제외
+// 대표 프로젝트(THE LIT)는 좌측 패널에서 소개하므로 목록에서는 제외
 const FEATURED_SLUG = 'the-lit-digital-renewal'
+
+function TheLitFeature() {
+  return (
+    <article className="bk-lit flex h-full flex-col rounded-[var(--bk-radius)] p-7 md:p-10" aria-labelledby="the-lit-title">
+      <p className="bk-kicker">Featured Project · Culture Platform</p>
+
+      <h3 id="the-lit-title" className="bk-lit-mark mt-8 md:mt-10">
+        THE&nbsp;LIT
+      </h3>
+      <p className="mt-6 max-w-[26rem] text-[16px] leading-[1.75] tracking-[-0.015em] text-[rgb(243_238_228/0.82)] md:text-[16.5px]">
+        복합문화공간 THE LIT의 브랜드 홈페이지와 콘텐츠 관리 환경을 구축한 바이칼의 대표 프로젝트입니다.
+      </p>
+
+      <dl className="bk-lit-spec mt-8">
+        <div>
+          <dt>구축 범위</dt>
+          <dd>브랜드 홈페이지 리뉴얼 · 반응형 UI · Supabase 기반 CMS 구현</dd>
+        </div>
+        <div>
+          <dt>상태</dt>
+          <dd>브랜드 홈페이지 운영 배포</dd>
+        </div>
+      </dl>
+      <p className="mt-3 border-t border-[rgb(243_238_228/0.14)] pt-4 text-[13.5px] leading-[1.65] text-[rgb(243_238_228/0.55)]">
+        예약은 신청 화면·관련 코드 구현 범위이며, CMS CRUD·예약 접수 운영은 별도 검증 대상입니다.
+      </p>
+
+      <div className="mt-8 lg:mt-auto lg:pt-10">
+        <Link to="/projects/the-lit-digital-renewal" className="bk-btn bk-btn-ghost">
+          프로젝트 자세히 보기
+          <ArrowRight aria-hidden />
+        </Link>
+      </div>
+    </article>
+  )
+}
 
 export default function ProjectsSection() {
   const { data, isLoading } = useFeaturedProjects(6)
   const projects = (data ?? []).filter(p => p.slug !== FEATURED_SLUG).slice(0, 4)
 
   return (
-    <section className="pub-section bg-white" aria-labelledby="projects-title">
+    <section className="bk-section bg-white" aria-labelledby="projects-title">
       <div className="pub-container">
-        <div className="flex items-end justify-between gap-6">
-          <div>
-            <p className="pub-eyebrow">Selected Projects</p>
-            <h2 id="projects-title" className="pub-h2 mt-3">
-              AI 프로젝트
-            </h2>
-          </div>
-          <Link
-            to="/projects"
-            className="hidden min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-brand-blue hover:text-brand-blue-dark sm:inline-flex"
-          >
-            전체 프로젝트 보기
-            <ArrowRight className="h-4 w-4" aria-hidden />
+        <p className="bk-kicker">
+          <b>03</b> Selected Projects
+        </p>
+        <div className="mt-8 flex flex-col gap-4 md:mt-10 md:flex-row md:items-end md:justify-between">
+          <h2 id="projects-title" className="bk-h2">
+            AI 프로젝트
+          </h2>
+          <Link to="/projects" className="bk-link !hidden sm:!inline-flex">
+            <span>전체 프로젝트 보기</span>
+            <ArrowRight aria-hidden />
           </Link>
         </div>
 
-        {isLoading ? (
-          <div className="mt-10 grid gap-4 md:grid-cols-2" aria-hidden>
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-xl bg-brand-gray" />
-            ))}
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:mt-10 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-5">
+            <TheLitFeature />
           </div>
-        ) : (
-          <ul className="mt-10 grid grid-cols-1 gap-x-10 border-t border-brand-line md:grid-cols-2">
-            {projects.map(p => (
-              <li key={p.id} className="border-b border-brand-line">
-                <Link to={`/projects/${p.slug}`} className="group flex items-start justify-between gap-6 py-6">
-                  <span className="min-w-0">
-                    {p.category && <span className="pub-small block font-semibold text-brand-blue">{p.category}</span>}
-                    <span className="mt-1 block text-lg font-semibold leading-snug text-brand-heading break-keep group-hover:text-brand-blue">
-                      {p.title}
-                    </span>
-                    {p.subtitle && <span className="pub-small mt-1.5 block text-brand-ink">{p.subtitle}</span>}
-                  </span>
-                  <ArrowRight
-                    className="mt-1 h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-brand-blue"
-                    aria-hidden
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
 
-        <Link to="/projects" className="pub-btn pub-btn-outline-dark mt-8 w-full sm:!hidden">
+          <div className="lg:col-span-7">
+            {isLoading ? (
+              <div className="space-y-3" aria-hidden>
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-28 animate-pulse rounded bg-[var(--bk-mist)]" />
+                ))}
+              </div>
+            ) : (
+              <ul className="border-t border-[var(--bk-text)]">
+                {projects.map(p => (
+                  <li key={p.id}>
+                    <Link to={`/projects/${p.slug}`} className="bk-list-row group">
+                      <span className="min-w-0">
+                        {p.category && <span className="bk-category block">{p.category}</span>}
+                        <span className="bk-row-title mt-2 block break-keep">{p.title}</span>
+                        {p.subtitle && <span className="bk-small mt-1.5 block !text-[var(--bk-text-2)]">{p.subtitle}</span>}
+                        {p.tech_stack && p.tech_stack.length > 0 && (
+                          <span className="mt-3.5 flex flex-wrap gap-1.5">
+                            {p.tech_stack.slice(0, 4).map(t => (
+                              <span key={t} className="bk-chip">
+                                {t}
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                      </span>
+                      <ArrowRight className="bk-arrow h-5 w-5 shrink-0" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        <Link to="/projects" className="bk-btn bk-btn-line mt-8 w-full sm:!hidden">
           전체 프로젝트 보기
-          <ArrowRight className="h-4 w-4" aria-hidden />
+          <ArrowRight aria-hidden />
         </Link>
       </div>
     </section>

@@ -8,48 +8,62 @@ interface Props {
 
 export default function FeaturedSolutionCard({ solution }: Props) {
   return (
-    <section className="pub-section bg-brand-gray" aria-labelledby="partner-solution-title">
-      <div className="pub-container grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
-        <div className="lg:col-span-6">
-          <p className="pub-eyebrow">Partner Solution</p>
-          <p className="pub-small mt-3 text-slate-600">{solution.category} · 파트너 솔루션</p>
-          <h2 id="partner-solution-title" className="pub-h2 mt-2">
-            {solution.name}
-          </h2>
-          <p className="pub-body mt-3 font-medium text-brand-heading">{solution.tagline}</p>
-          <p className="pub-body mt-3">{solution.description}</p>
+    <section className="bk-section bk-partner" aria-labelledby="partner-solution-title">
+      <div className="pub-container">
+        <p className="bk-kicker">
+          <b>04</b> Partner Solution
+        </p>
 
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Link to={solution.cta.demo} className="pub-btn pub-btn-primary">
-              데모 신청
-            </Link>
-            <Link to={solution.cta.inquiry} className="pub-btn pub-btn-outline-dark">
-              도입 상담
-            </Link>
-            <Link to={solution.cta.brochure} className="pub-btn pub-btn-outline-dark">
-              자료 요청
+        <div className="mt-8 grid grid-cols-1 gap-8 md:mt-10 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-5 lg:pr-10">
+            <p className="flex items-center gap-2.5 text-[14.5px] font-medium text-[var(--bk-text-2)]">
+              <span className="bk-dot" style={{ background: 'var(--bk-safe)' }} aria-hidden />
+              {solution.category} · 파트너 솔루션
+            </p>
+            <h2 id="partner-solution-title" className="mt-4 text-[40px] font-[650] leading-[1.05] tracking-[-0.045em] text-[var(--bk-text)] md:text-[52px]">
+              {solution.name}
+            </h2>
+            <p className="mt-6 text-[19px] font-semibold leading-[1.5] tracking-[-0.028em] text-[var(--bk-text)] [text-wrap:balance] md:text-[21px]">
+              {solution.tagline}
+            </p>
+            <p className="bk-body mt-4">{solution.description}</p>
+
+            <div className="bk-partner-actions mt-8 flex flex-wrap gap-2.5">
+              <Link to={solution.cta.demo} className="bk-btn bk-btn-primary">
+                데모 신청
+                <ArrowRight aria-hidden />
+              </Link>
+              <Link to={solution.cta.inquiry} className="bk-btn bk-btn-line">
+                도입 상담
+              </Link>
+              <Link to={solution.cta.brochure} className="bk-btn bk-btn-line">
+                자료 요청
+              </Link>
+            </div>
+
+            <Link to={`/solutions/${solution.slug}`} className="bk-link mt-4">
+              <span>솔루션 상세 보기</span>
+              <ArrowRight aria-hidden />
             </Link>
           </div>
 
-          <Link
-            to={`/solutions/${solution.slug}`}
-            className="mt-5 inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-brand-blue hover:text-brand-blue-dark"
-          >
-            솔루션 상세 보기
-            <ArrowRight className="h-4 w-4" aria-hidden />
-          </Link>
-        </div>
-
-        <div className="lg:col-span-6">
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {solution.features.map(f => (
-              <li key={f.title} className="pub-card p-5">
-                <h3 className="text-base font-semibold text-brand-heading">{f.title}</h3>
-                <p className="pub-small mt-1.5 text-brand-ink">{f.desc}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="pub-small mt-5 text-slate-600">※ {solution.partner_note}</p>
+          <div className="lg:col-span-7">
+            <ul className="bk-feature-grid">
+              {solution.features.map((f, index) => (
+                <li key={f.title}>
+                  <span className="bk-idx">{String(index + 1).padStart(2, '0')}</span>
+                  <h3 className="mt-5 text-[18px] font-semibold tracking-[-0.025em] text-[var(--bk-text)] md:text-[19px]">
+                    {f.title}
+                  </h3>
+                  <p className="bk-small mt-2 !text-[var(--bk-text-2)]">{f.desc}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="bk-note mt-8">
+              <p className="bk-mono uppercase !tracking-[0.1em] text-[var(--bk-safe)]">Partner notice</p>
+              <p className="bk-small mt-2">{solution.partner_note}</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>

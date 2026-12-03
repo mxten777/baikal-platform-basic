@@ -2,6 +2,16 @@
 
 기준일: 2026-11-29 · 운영: https://www.baikalsys.kr
 
+## STEP 11 배포 전 검증 (2026-12-03)
+
+- STEP 8~10 변경은 `step08-premium-design` 작업트리에서 검증했습니다.
+- TypeScript, lint, build 통과. 전체 회귀 151건 중 149건 통과: 문의 개인정보 테스트 2건은 기존 운영 기준의 미연결 접수형 화면을 요구하는 기존 실패입니다.
+- HOME 테스트 2건은 THE LIT와 사업 영역의 이동에 맞게 수정했고, HOME 테스트 3건 모두 통과했습니다.
+- 로컬에서 9개 주요 공개 페이지를 1440·768·390px로 확인했습니다. 가로 넘침과 깨진 이미지가 없고 폰트 로딩을 확인했습니다. 모바일 메뉴, 프로젝트 검색 및 이메일 문의 링크도 확인했습니다.
+- 운영 관리자 로그인 후 대시보드 및 주요 관리 화면과 AI 콘텐츠 화면의 읽기 접근을 확인했습니다. 데이터 변경이나 유료 AI 호출은 수행하지 않았습니다.
+- 공개 실험 상세는 공개 데이터 부재로 미검증입니다. 운영 배포 후 별도 검증이 필요합니다.
+- 원래 작업트리의 문의 기능 변경은 포함하지 않습니다.
+
 ## 진행 현황
 
 | STEP | 내용 | 상태 | 산출물 |
@@ -13,11 +23,11 @@
 | 5 | 최종 디자인 보완 7개 항목 | 완료 | `docs/REDESIGN/FINAL/README.md` |
 | 6 | 검증·Commit·Push·운영 배포 | 완료 | 아래 배포 상태 |
 
-## 배포 상태
+## STEP 6 배포 기록
 
 - 디자인 커밋 `8289bae` (`feat: refine public homepage design (STEP 3-5)`).
-- 로컬과 원격 `main` SHA가 일치합니다.
-- Vercel Production 배포의 Git 커밋이 `8289bae`와 일치합니다. 별칭은 `www.baikalsys.kr`·`baikalsys.kr`입니다.
+- 당시 로컬과 원격 `main` SHA가 일치했습니다.
+- 당시 Vercel Production 배포의 Git 커밋은 `8289bae`였습니다. 별칭은 `www.baikalsys.kr`·`baikalsys.kr`입니다.
 - 운영 CSS 번들이 로컬 빌드와 같고 신규 이미지(`/images/brand/*.webp`)도 서빙됩니다. 주요 공개 URL과 `/admin/login`은 모두 200입니다.
 
 ## 검증

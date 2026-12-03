@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import vm from 'node:vm'
 import ts from 'typescript'
 
-const jsx = (type, props) => ({ type, props })
+const jsx = (type, props) => typeof type === 'function' ? type(props) : ({ type, props })
 
 function render(path, extra = {}) {
   const compiled = ts.transpileModule(
@@ -41,8 +41,11 @@ function text(tree) {
 }
 
 test('THE LIT case distinguishes website deployment from unverified CMS and reservation operation', () => {
-  const article = nodes(render('../src/components/home/FeaturedSection.tsx'))
-    .find(n => n.type === 'article' && nodes(n).some(c => c.type === 'h2' && text(c) === 'THE LIT'))
+  const tree = render('../src/components/home/ProjectsSection.tsx', {
+    '@/features/projects/useProjects': { useFeaturedProjects: () => ({ data: [], isLoading: false }) },
+  })
+  const article = nodes(tree)
+    .find(n => n.type === 'article' && nodes(n).some(c => c.type === 'h3' && text(c).replace(/\s+/g, ' ') === 'THE LIT'))
   assert.ok(article)
   const copy = text(article)
   assert.ok(copy.includes('브랜드 홈페이지 리뉴얼 · 반응형 UI · Supabase 기반 CMS 구현'))
@@ -68,17 +71,18 @@ test('featured project query is preserved and the featured case is not listed tw
     } },
   })
   const hrefs = nodes(tree).filter(n => n.type === 'link').map(n => n.props.to)
-  assert.ok(!hrefs.includes('/projects/the-lit-digital-renewal'))
-  assert.deepEqual(hrefs.filter(h => h.startsWith('/projects/')), ['/projects/p-2', '/projects/p-3', '/projects/p-4', '/projects/p-5'])
+  assert.deepEqual(hrefs.filter(h => h.startsWith('/projects/')), [
+    '/projects/the-lit-digital-renewal', '/projects/p-2', '/projects/p-3', '/projects/p-4', '/projects/p-5',
+  ])
   assert.ok(hrefs.includes('/projects'))
 })
 
 test('hero and business areas keep existing destinations and avoid unverified claims', () => {
-  const hero = text(render('../src/components/home/HeroSection.tsx'))
+  const hero = render('../src/components/home/HeroSection.tsx')
   const business = render('../src/components/home/BusinessSection.tsx')
-  const hrefs = nodes(business).filter(n => n.type === 'link').map(n => n.props.to)
+  const hrefs = nodes(hero).filter(n => n.type === 'link').map(n => n.props.to)
   for (const to of ['/solutions', '/projects', '/services', '/solutions/baikal-ai-engine']) assert.ok(hrefs.includes(to), to)
   for (const unsupported of ['고객사', '%', '명 이상', '건 이상']) {
-    assert.ok(!hero.includes(unsupported) && !text(business).includes(unsupported), unsupported)
+    assert.ok(!text(hero).includes(unsupported) && !text(business).includes(unsupported), unsupported)
   }
 })

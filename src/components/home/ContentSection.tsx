@@ -13,82 +13,113 @@ const LAB_PATH: Partial<Record<string, string>> = {
 }
 
 // ContentCard와 동일한 이동 규칙 (내부 상세 / 외부 원문)
-function ContentTitleLink({ content }: { content: Content }) {
+function ContentTitleLink({ content, className = '' }: { content: Content; className?: string }) {
   const labPath = LAB_PATH[content.content_type]
   const href = labPath ? `/lab/${labPath}/${content.slug}` : `/content/${content.slug}`
   const isExternal =
     ['rss', 'x_post', 'instagram', 'youtube', 'external_link'].includes(content.content_type) && !!content.source_url
-  const cls =
-    'text-lg font-semibold leading-snug text-brand-heading break-keep hover:text-brand-blue line-clamp-2'
 
   return isExternal ? (
-    <a href={content.source_url ?? href} target="_blank" rel="noopener noreferrer" className={cls}>
+    <a href={content.source_url ?? href} target="_blank" rel="noopener noreferrer" className={className}>
       {content.title}
     </a>
   ) : (
-    <Link to={href} className={cls}>
+    <Link to={href} className={className}>
       {content.title}
     </Link>
   )
 }
 
+function Meta({ content }: { content: Content }) {
+  return (
+    <p className="bk-meta">
+      <b>{CONTENT_TYPES_KO[content.content_type] ?? content.content_type}</b>
+      {content.published_at && <time dateTime={content.published_at}>{formatDateShort(content.published_at)}</time>}
+    </p>
+  )
+}
+
+// 모바일 3개 · 태블릿 4개 · 데스크톱 6개 (리드 포함)
+const ROW_VISIBILITY = ['', '', '!hidden md:!grid', '!hidden lg:!grid', '!hidden lg:!grid']
+
 export default function ContentSection() {
   const { data, isLoading } = useContents({ content_type: ['article', 'research'], per_page: 6 })
   const contents = data?.data ?? []
+  const [lead, ...rest] = contents.slice(0, 6)
 
   return (
-    <section className="pub-section bg-white" aria-labelledby="content-title">
+    <section className="bk-section bg-white" aria-labelledby="content-title">
       <div className="pub-container">
-        <div className="flex items-end justify-between gap-6">
+        <p className="bk-kicker">
+          <b>05</b> Insights
+        </p>
+        <div className="mt-8 flex flex-col gap-4 md:mt-10 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="pub-eyebrow">Insights</p>
-            <h2 id="content-title" className="pub-h2 mt-3">
+            <h2 id="content-title" className="bk-h2">
               기술 콘텐츠
             </h2>
-            <p className="pub-body mt-3 max-w-xl">업무시스템 구축 사례와 AI 기술 활용 경험을 소개합니다.</p>
+            <p className="bk-lead mt-4 max-w-xl">업무시스템 구축 사례와 AI 기술 활용 경험을 소개합니다.</p>
           </div>
-          <Link
-            to="/content"
-            className="hidden min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-brand-blue hover:text-brand-blue-dark sm:inline-flex"
-          >
-            전체 콘텐츠 보기
-            <ArrowRight className="h-4 w-4" aria-hidden />
+          <Link to="/content" className="bk-link !hidden shrink-0 sm:!inline-flex">
+            <span>전체 콘텐츠 보기</span>
+            <ArrowRight aria-hidden />
           </Link>
         </div>
 
         {isLoading ? (
-          <div className="mt-10 grid gap-4 md:grid-cols-2" aria-hidden>
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-xl bg-brand-gray" />
-            ))}
+          <div className="mt-12 grid gap-4 lg:grid-cols-12" aria-hidden>
+            <div className="h-64 animate-pulse rounded bg-[var(--bk-mist)] lg:col-span-5" />
+            <div className="h-64 animate-pulse rounded bg-[var(--bk-mist)] lg:col-span-7" />
           </div>
-        ) : contents.length === 0 ? (
-          <p className="pub-body mt-10">콘텐츠를 준비 중입니다.</p>
+        ) : !lead ? (
+          <p className="bk-body mt-12">콘텐츠를 준비 중입니다.</p>
         ) : (
-          <ul className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {contents.slice(0, 6).map((c, i) => (
-              <li key={c.id} className={`pub-card !border-transparent !bg-brand-gray p-6 ${i >= 4 ? 'hidden lg:block' : i >= 3 ? 'hidden md:block' : ''}`}>
-                <p className="pub-small flex items-center gap-2 text-slate-500">
-                  <span className="font-semibold text-brand-blue">{CONTENT_TYPES_KO[c.content_type] ?? c.content_type}</span>
-                  {c.published_at && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <time dateTime={c.published_at}>{formatDateShort(c.published_at)}</time>
-                    </>
-                  )}
-                </p>
-                <h3 className="mt-2">
-                  <ContentTitleLink content={c} />
+          <div className="mt-8 md:mt-10">
+            <article className="bk-lead-article group relative grid grid-cols-1 gap-x-12 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <Meta content={lead} />
+                <h3 className="mt-4 break-keep">
+                  <ContentTitleLink content={lead} className="transition-colors after:absolute after:inset-0" />
                 </h3>
-                {c.summary && <p className="pub-small mt-2 line-clamp-2 text-brand-ink">{c.summary}</p>}
-              </li>
-            ))}
-          </ul>
+              </div>
+              <div className="flex flex-col lg:col-span-5 lg:pt-8">
+                {lead.thumbnail_url && (
+                  <img
+                    src={lead.thumbnail_url}
+                    alt=""
+                    loading="lazy"
+                    className="mb-5 mt-6 aspect-[16/9] w-full rounded-[2px] object-cover lg:mt-0"
+                  />
+                )}
+                {lead.summary && <p className="bk-body mt-4 line-clamp-4 lg:mt-0">{lead.summary}</p>}
+                <span className="bk-link mt-5" aria-hidden>
+                  <span>자세히 읽기</span>
+                  <ArrowRight />
+                </span>
+              </div>
+            </article>
+
+            {rest.length > 0 && (
+              <ul className="bk-article-list">
+                {rest.map((c, i) => (
+                  <li key={c.id} className={`bk-article-row ${ROW_VISIBILITY[i] ?? ''}`}>
+                    <Meta content={c} />
+                    <div className="min-w-0 lg:grid lg:grid-cols-12 lg:gap-12">
+                      <h3 className="line-clamp-2 break-keep lg:col-span-7">
+                        <ContentTitleLink content={c} />
+                      </h3>
+                      {c.summary && <p className="bk-small mt-1.5 line-clamp-1 lg:col-span-5 lg:mt-0.5 lg:line-clamp-2">{c.summary}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
 
-        <Link to="/content" className="pub-btn pub-btn-outline-dark mt-8 w-full sm:!hidden">
+        <Link to="/content" className="bk-btn bk-btn-line mt-10 w-full sm:!hidden">
           전체 콘텐츠 보기
-          <ArrowRight className="h-4 w-4" aria-hidden />
+          <ArrowRight aria-hidden />
         </Link>
       </div>
     </section>
