@@ -5,7 +5,15 @@ const approvedImages = new Set([
   '/images/brand/signature-data-wave.webp',
 ])
 
-const approvedVideos = new Set<string>()
+const approvedVideos = new Set([
+  'https://slpmknspczdbaowkuftx.supabase.co/storage/v1/object/public/public-media/1793194477601-kixb8nznd6e.mp4',
+  'https://slpmknspczdbaowkuftx.supabase.co/storage/v1/object/public/public-media/1793194306808-i3s4ri8jfw.mp4',
+  'https://slpmknspczdbaowkuftx.supabase.co/storage/v1/object/public/public-media/1793194247149-dvo23f4m9wv.mp4',
+  'https://slpmknspczdbaowkuftx.supabase.co/storage/v1/object/public/public-media/1793194191571-uc3w68dbjwi.mp4',
+  'https://slpmknspczdbaowkuftx.supabase.co/storage/v1/object/public/public-media/reels-1787060428662-kggg5zwhwj.mp4',
+  'https://slpmknspczdbaowkuftx.supabase.co/storage/v1/object/public/public-media/reels-1786887372162-7dku11he2sr.mp4',
+  'https://www.instagram.com/reel/DcGoTZQPxtw/?utm_source=ig_web_copy_link&igsh=MzRlODBiNWFlZA==&igsi=MzRlODBiNWFlZA==',
+])
 const approvedDocuments = new Set<string>()
 
 export function isApprovedContentImage(src: string | null | undefined): boolean {
