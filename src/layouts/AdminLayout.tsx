@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet, NavLink } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import '@/styles/admin.css'
 import {
   LayoutDashboard, FileText, FolderKanban,
   Image, LogOut, Tag, Menu, X, Globe2, Sparkles, Building2, Package
@@ -39,7 +40,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
   return (
     <div className="flex flex-col h-full">
       {/* 로고 */}
-      <div className="flex items-center justify-between px-6 py-5 border-b border-white/[0.06]">
+      <div className="admin-sidebar-brand flex items-center justify-between px-6 py-5 border-b border-white/[0.06]">
         <div className="flex items-center gap-2.5">
           <img src="/images/baikal_logo_white.png" alt="BAIKAL SYSTEMS" className="h-6 w-auto object-contain" />
           <span className="text-[10px] font-semibold tracking-widest text-white/30 uppercase">Admin</span>
@@ -51,7 +52,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
         )}
       </div>
       {/* 네비게이션 */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4">
+      <nav className="admin-nav flex-1 overflow-y-auto px-3 py-4">
         {navEntries.map((entry, i) => {
           if (entry.type === 'section') {
             return (
@@ -85,7 +86,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
         })}
       </nav>
       {/* 하단 - 로그아웃 */}
-      <div className="px-3 py-4 border-t border-white/[0.06]">
+      <div className="admin-sidebar-footer px-3 py-4 border-t border-white/[0.06]">
         <button
           onClick={handleLogout}
           className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/30 transition-all hover:bg-red-500/10 hover:text-red-400"
@@ -102,7 +103,7 @@ export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
-    <div className="flex h-screen bg-[#080808] text-white overflow-hidden">
+    <div className="admin-shell flex h-screen bg-[#080808] text-white overflow-hidden">
       {/* 모바일 오버레이 */}
       {sidebarOpen && (
         <div
@@ -112,7 +113,7 @@ export default function AdminLayout() {
       )}
 
       {/* Sidebar — 데스크탑: 고정, 모바일: 드로어 */}
-      <aside className={`
+      <aside className={`admin-sidebar
         fixed lg:relative inset-y-0 left-0 z-50 w-64 flex-shrink-0 flex flex-col border-r border-white/[0.06] bg-[#0a0a0a]
         transform transition-transform duration-300 ease-in-out
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
@@ -121,9 +122,9 @@ export default function AdminLayout() {
       </aside>
 
       {/* Main */}
-      <main className="flex-1 overflow-auto min-w-0">
+      <main className="admin-main flex-1 overflow-auto min-w-0">
         {/* 상단 헤더 바 */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.06] bg-[#080808]/80 px-4 sm:px-8 py-4 backdrop-blur-md">
+        <div className="admin-topbar sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.06] bg-[#080808]/80 px-4 sm:px-8 py-4 backdrop-blur-md">
           <div className="flex items-center gap-3">
             {/* 모바일 햄버거 */}
             <button
@@ -140,7 +141,7 @@ export default function AdminLayout() {
             <span className="text-xs text-white/30">운영 중</span>
           </div>
         </div>
-        <div className="p-4 sm:p-8">
+        <div className="admin-content p-4 sm:p-8">
           <Outlet />
         </div>
       </main>

@@ -12,7 +12,7 @@ export default function AdminExternal() {
 
   return (
     <div>
-      <div className="flex gap-0.5 mb-6 border-b border-white/[0.06]">
+      <div className="admin-tabs flex gap-0.5 mb-6 border-b border-white/[0.06]">
         {TABS.map(({ key, label }) => (
           <button
             key={key}
