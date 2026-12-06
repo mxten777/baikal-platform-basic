@@ -6,41 +6,29 @@ const ACCENT = '#3b82f6'
 
 const CAPABILITIES = [
   {
-    title: 'AI Content Engine',
-    items: ['Blog', 'Instagram', 'Threads', 'Marketing'],
+    title: 'Content Generation',
+    items: ['콘텐츠 생성', '텍스트 요약', '텍스트 분류'],
   },
   {
-    title: 'Document Intelligence',
-    items: ['PDF', 'Word', 'Excel', 'HWP', 'OCR', 'RAG'],
+    title: 'Inquiry Analysis',
+    items: ['문의 내용 분석'],
   },
   {
-    title: 'AI Agent',
-    items: ['Report', 'Email', 'Automation', 'Analysis'],
+    title: 'Marketing Content',
+    items: ['Instagram', 'Threads', '네이버 블로그', 'Reels 대본'],
   },
   {
     title: 'API Platform',
-    items: ['FastAPI', 'REST API', 'Docker', 'Multi Project'],
-  },
-  {
-    title: 'Enterprise AI',
-    items: ['Private AI', 'On-Premise', 'RBAC', 'Audit Log'],
+    items: ['FastAPI', 'REST API', 'Docker', 'API 키 인증'],
   },
 ]
 
-const POWERED_BY = [
-  {
-    name: 'THE LIT',
-    href: 'https://thelit.kr',
-    external: true,
-    items: ['Website', 'AI Marketing', 'Admin Framework'],
-    color: 'border-amber-500/20',
-    accent: '#f59e0b',
-  },
+const RELATED_SOLUTIONS = [
   {
     name: 'SafeLyn',
     href: '/solutions/safelyn',
     external: false,
-    items: ['Safety Platform', 'AI Marketing'],
+    items: ['현장 안전 관리'],
     color: 'border-emerald-500/20',
     accent: '#10b981',
   },
@@ -60,10 +48,10 @@ const USE_CASES = [
 ]
 
 const ARCH_STEPS = [
-  { label: 'AI Engine', sub: 'FastAPI · Docker · LLM' },
-  { label: 'Products', sub: 'THE LIT · SafeLyn · Platform' },
-  { label: 'Customer Solutions', sub: '맞춤 구축 · 화이트라벨' },
-  { label: 'Operation', sub: 'Admin · Monitoring · Cron' },
+  { label: 'Admin', sub: '콘텐츠 생성 요청' },
+  { label: 'Edge Function', sub: '인증 · 요청 전달' },
+  { label: 'AI Engine', sub: 'FastAPI · API 키' },
+  { label: 'AI Provider', sub: 'LLM 콘텐츠 생성' },
 ]
 
 export default function BaikalAIEnginePage() {
@@ -71,7 +59,7 @@ export default function BaikalAIEnginePage() {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: 'BAIKAL AI Engine',
-    description: 'BAIKAL 제품과 고객 서비스를 구동하는 공통 AI 실행 엔진. FastAPI·Docker 기반 AI Platform.',
+    description: 'FastAPI 기반 콘텐츠 생성, 요약, 분류 및 문의 분석 AI 실행 엔진.',
     url: `${SITE_URL}/solutions/baikal-ai-engine`,
     applicationCategory: 'BusinessApplication',
     offers: {
@@ -84,7 +72,7 @@ export default function BaikalAIEnginePage() {
     <>
       <SEOHead
         title="BAIKAL AI Engine — AI Platform"
-        description="모든 제품과 고객 서비스를 구동하는 BAIKAL의 핵심 AI 실행 엔진. FastAPI·Docker 기반 콘텐츠 생성, 문서 처리, 자동화 플랫폼."
+        description="FastAPI 기반 콘텐츠 생성, 요약, 분류 및 문의 분석 AI 실행 엔진."
         canonical="/solutions/baikal-ai-engine"
         structuredData={structuredData}
       />
@@ -110,7 +98,7 @@ export default function BaikalAIEnginePage() {
           <div className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 mb-6" style={{ borderColor: `${ACCENT}35`, background: `${ACCENT}0a` }}>
             <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: ACCENT }} />
             <span className="text-[10px] font-bold tracking-[0.2em] uppercase" style={{ color: ACCENT }}>
-              AI PLATFORM ENGINE · LIVE
+              AI PLATFORM ENGINE
             </span>
           </div>
 
@@ -118,12 +106,11 @@ export default function BaikalAIEnginePage() {
             BAIKAL AI Engine
           </h1>
           <p className="mt-4 text-2xl sm:text-3xl font-black text-white/30 leading-tight">
-            One AI Engine.<br />
-            Unlimited Business Solutions.
+            AI execution for<br />
+            practical workflows.
           </p>
           <p className="mt-6 text-base sm:text-lg text-white/40 leading-relaxed max-w-2xl">
-            FastAPI·Docker 기반으로 콘텐츠 생성, 문서 처리, 자동화 기능을 제공하는 BAIKAL의 핵심 AI 인프라.
-            모든 제품과 고객 서비스가 이 엔진 위에서 동작합니다.
+            FastAPI·Docker 기반으로 콘텐츠 생성, 텍스트 요약과 분류, 문의 분석 API를 제공합니다.
           </p>
 
           <div className="mt-10 flex flex-wrap gap-3">
@@ -155,9 +142,8 @@ export default function BaikalAIEnginePage() {
               <span className="section-label">OVERVIEW</span>
             </div>
             <p className="text-base sm:text-lg text-white/40 leading-relaxed">
-              BAIKAL AI Engine은 기업이 AI 서비스를 구축·운영하기 위한 공통 AI Platform이다.
-              콘텐츠 자동화, 문서 처리, AI 에이전트, API 인프라를 단일 엔진으로 통합하여
-              모든 프로젝트가 동일한 엔진을 공유한다.
+              BAIKAL AI Engine은 여러 프로젝트에서 공통으로 사용할 AI 실행 엔진입니다.
+              콘텐츠 생성과 텍스트 분석 API, 채널별 마케팅 콘텐츠 생성 기능을 제공합니다.
             </p>
             </div>
             <img
@@ -176,43 +162,38 @@ export default function BaikalAIEnginePage() {
               <div className="h-px w-8" style={{ background: ACCENT }} />
               <span className="section-label">CORE CAPABILITIES</span>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            <div className="signature-engine-capabilities">
               {CAPABILITIES.map((cap, i) => (
                 <div
                   key={cap.title}
-                  className="glass-card rounded-2xl p-6 group relative overflow-hidden hover:border-white/15 transition-all duration-500"
+                  className="signature-engine-capability"
                 >
-                  <div
-                    className="absolute -top-6 -right-6 w-24 h-24 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                    style={{ background: `${ACCENT}20` }}
-                  />
-                  <div className="relative">
-                    <span className="text-sm font-semibold tabular-nums text-brand-blue block mb-3">
+                  <div>
+                    <span className="text-sm font-semibold tabular-nums text-brand-blue block mb-2">
                       {String(i + 1).padStart(2, '0')}
                     </span>
-                    <h3 className="text-sm font-bold text-white mb-3">{cap.title}</h3>
-                    <ul className="space-y-1">
-                      {cap.items.map(item => (
-                        <li key={item} className="flex items-center gap-1.5 text-xs text-white/30">
-                          <span className="h-px w-3 bg-white/15 shrink-0" />
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
+                    <h3 className="text-lg font-semibold text-white">{cap.title}</h3>
                   </div>
+                  <ul className="signature-engine-capability-items">
+                    {cap.items.map(item => (
+                      <li key={item} className="text-sm text-white/30">
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* ===== POWERED BY ===== */}
+          {/* ===== RELATED SOLUTIONS ===== */}
           <div className="mb-20">
             <div className="flex items-center gap-3 mb-10">
               <div className="h-px w-8" style={{ background: ACCENT }} />
-              <span className="section-label">POWERED BY BAIKAL AI ENGINE</span>
+              <span className="section-label">RELATED SOLUTIONS</span>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {POWERED_BY.map(p => (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {RELATED_SOLUTIONS.map(p => (
                 <div
                   key={p.name}
                   className={`glass-card rounded-2xl p-6 border ${p.color} group relative overflow-hidden hover:border-white/15 transition-all duration-500`}
@@ -262,7 +243,7 @@ export default function BaikalAIEnginePage() {
           <div className="mb-20">
             <div className="flex items-center gap-3 mb-8">
               <div className="h-px w-8" style={{ background: ACCENT }} />
-              <span className="section-label">USE CASES</span>
+              <span className="section-label">POTENTIAL USE CASES</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {USE_CASES.map(uc => (
@@ -282,28 +263,12 @@ export default function BaikalAIEnginePage() {
               <div className="h-px w-8" style={{ background: ACCENT }} />
               <span className="section-label">ARCHITECTURE</span>
             </div>
-            <div className="flex flex-col items-center gap-0 max-w-xs mx-auto sm:max-w-sm">
+            <div className="signature-engine-architecture">
               {ARCH_STEPS.map((step, i) => (
-                <div key={step.label} className="w-full flex flex-col items-center">
-                  <div
-                    className="w-full glass-card rounded-2xl p-5 text-center relative overflow-hidden group hover:border-white/15 transition-all duration-300"
-                    style={{ borderColor: i === 0 ? `${ACCENT}30` : undefined }}
-                  >
-                    {i === 0 && (
-                      <div className="absolute inset-0 rounded-2xl pointer-events-none" style={{ background: `${ACCENT}05` }} />
-                    )}
-                    <div className="relative">
-                      <span className="text-sm font-semibold tabular-nums text-brand-blue block mb-1">{String(i + 1).padStart(2, '0')}</span>
-                      <p className="text-sm font-bold text-white">{step.label}</p>
-                      <p className="text-[11px] text-white/25 mt-0.5">{step.sub}</p>
-                    </div>
-                  </div>
-                  {i < ARCH_STEPS.length - 1 && (
-                    <div className="flex flex-col items-center py-2 gap-0.5">
-                      <div className="w-px h-4 bg-white/[0.06]" />
-                      <span className="text-white/15 text-xs">↓</span>
-                    </div>
-                  )}
+                <div key={step.label} className="signature-engine-step">
+                  <span className="text-sm font-semibold tabular-nums text-brand-blue block mb-1">{String(i + 1).padStart(2, '0')}</span>
+                  <p className="text-sm font-bold text-white">{step.label}</p>
+                  <p className="text-sm text-white/25 mt-1">{step.sub}</p>
                 </div>
               ))}
             </div>

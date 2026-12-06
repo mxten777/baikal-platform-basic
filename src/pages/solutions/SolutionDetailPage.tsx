@@ -45,7 +45,7 @@ export default function SolutionDetailPage() {
       />
 
       {/* ===== HERO ===== */}
-      <section className="relative bg-[#080808] pt-32 pb-24 overflow-hidden">
+      <section className="signature-product-hero relative bg-[#080808] pt-32 pb-24 overflow-hidden">
         <div className="absolute inset-0 grid-bg opacity-50" />
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
         <div
@@ -94,21 +94,21 @@ export default function SolutionDetailPage() {
           <div className="mt-10 flex flex-wrap gap-3">
             <Link
               to={solution.cta.demo}
-              className="group flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-semibold text-black transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
+              className="bk-btn signature-product-primary"
               style={{ background: solution.accent_hex }}
             >
               데모 신청하기
-              <span className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
+              <span aria-hidden>→</span>
             </Link>
             <Link
               to={solution.cta.inquiry}
-              className="flex items-center gap-2 rounded-full border border-white/10 px-7 py-3.5 text-sm font-semibold text-white/60 transition-all duration-300 hover:border-white/25 hover:text-white"
+              className="bk-btn bk-btn-ghost"
             >
               도입 상담
             </Link>
             <Link
               to={solution.cta.brochure}
-              className="flex items-center gap-2 rounded-full border border-white/10 px-7 py-3.5 text-sm font-semibold text-white/60 transition-all duration-300 hover:border-white/25 hover:text-white"
+              className="bk-btn bk-btn-ghost"
             >
               자료 요청
             </Link>
@@ -135,45 +135,18 @@ export default function SolutionDetailPage() {
               <div className="h-px w-8" style={{ background: solution.accent_hex }} />
               <span className="section-label">KEY FEATURES</span>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="signature-product-features grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {solution.features.map((f, i) => (
                 <div
                   key={f.title}
-                  className="glass-card rounded-2xl p-6 group relative overflow-hidden hover:border-white/15 transition-all duration-500"
+                  className="glass-card rounded-lg p-6 relative overflow-hidden"
                 >
-                  <div
-                    className="absolute -top-6 -right-6 w-24 h-24 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                    style={{ background: `${solution.accent_hex}20` }}
-                  />
                   <div className="relative">
                     <span className="text-sm font-semibold tabular-nums text-brand-blue block mb-3">
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <h3 className="text-sm font-bold text-white mb-2">{f.title}</h3>
                     <p className="text-xs leading-relaxed text-white/35">{f.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 도입 효과 */}
-          <div className="mb-20">
-            <div className="flex items-center gap-3 mb-10">
-              <div className="h-px w-8" style={{ background: solution.accent_hex }} />
-              <span className="section-label">BENEFITS</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-              {solution.benefits.map(b => (
-                <div key={b.label} className="glass-card rounded-2xl overflow-hidden">
-                  <div className="h-[2px] w-full" style={{ background: b.accent }} />
-                  <div className="p-5 sm:p-6">
-                    <p className="text-3xl sm:text-4xl font-black" style={{ color: b.accent }}>
-                      {b.value}
-                    </p>
-                    <p className="mt-2 text-[10px] sm:text-xs tracking-widest text-white/25 uppercase">
-                      {b.label}
-                    </p>
                   </div>
                 </div>
               ))}
@@ -255,21 +228,21 @@ export default function SolutionDetailPage() {
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                 <Link
                   to={solution.cta.demo}
-                  className="group w-full sm:w-auto flex items-center justify-center gap-2 rounded-full px-8 py-3.5 text-sm font-semibold text-black transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
+                  className="bk-btn signature-product-primary w-full sm:w-auto"
                   style={{ background: solution.accent_hex }}
                 >
                   무료 데모 신청
-                  <span className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
+                  <span aria-hidden>→</span>
                 </Link>
                 <Link
                   to={solution.cta.inquiry}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-full border border-white/10 px-8 py-3.5 text-sm font-semibold text-white/50 transition-all duration-300 hover:border-white/25 hover:text-white"
+                  className="bk-btn bk-btn-line w-full sm:w-auto"
                 >
                   도입 상담 문의
                 </Link>
                 <Link
                   to={solution.cta.brochure}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-full border border-white/10 px-8 py-3.5 text-sm font-semibold text-white/50 transition-all duration-300 hover:border-white/25 hover:text-white"
+                  className="bk-btn bk-btn-line w-full sm:w-auto"
                 >
                   소개 자료 요청
                 </Link>

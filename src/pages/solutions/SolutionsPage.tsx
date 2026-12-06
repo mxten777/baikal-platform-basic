@@ -23,8 +23,8 @@ const PRODUCTS: Product[] = [
   {
     Icon: Bot,
     name: 'BAIKAL AI Engine',
-    tagline: 'BAIKAL 제품과 고객 서비스를 구동하는 공통 AI 실행 엔진',
-    desc: 'FastAPI·Docker 기반으로 콘텐츠 생성, 문서 처리, 자동화 기능을 제공하는 BAIKAL의 핵심 AI 인프라',
+    tagline: '여러 프로젝트에서 공통으로 사용할 AI 실행 엔진',
+    desc: 'FastAPI·Docker 기반 콘텐츠 생성, 요약, 분류와 문의 분석 API',
     tags: ['FastAPI', 'Docker', 'AI API', 'Multi Project'],
     href: '/solutions/baikal-ai-engine',
     cta: '자세히 보기',
@@ -53,9 +53,9 @@ const PRODUCTS: Product[] = [
   {
     Icon: Globe,
     name: 'THE LIT',
-    tagline: '공간 운영 올인원 플랫폼',
-    desc: '공연·전시·강좌·공간 예약을 통합 운영하는 복합문화공간 플랫폼.',
-    tags: ['문화공간', '지자체', '예약·결제', '공연'],
+    tagline: '복합문화공간 브랜드 홈페이지',
+    desc: '브랜드 홈페이지 리뉴얼과 반응형 UI, 콘텐츠 관리 환경을 구현한 프로젝트.',
+    tags: ['문화공간', '홈페이지', '반응형 UI', 'CMS 구현'],
     href: 'https://thelit.kr',
     cta: '사이트 방문',
     accentColor: 'amber',
@@ -143,7 +143,7 @@ export default function SolutionsPage() {
       {/* ===== PRODUCTS GRID ===== */}
       <section className="relative py-20 sm:py-24 bg-[#080808]">
         <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div className="signature-products-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6">
             {PRODUCTS.map((p, idx) => (
               <div
                 key={p.name}

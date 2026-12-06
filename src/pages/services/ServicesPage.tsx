@@ -6,7 +6,7 @@ const SERVICES = [
   {
     Icon: Workflow,
     title: 'AI MVP 개발',
-    desc: '아이디어를 2~4주 만에 작동하는 AI 제품으로. 빠른 검증과 시장 피드백에 집중합니다.',
+    desc: '아이디어를 작동하는 AI 제품으로 구현하고 빠른 검증과 시장 피드백에 집중합니다.',
     tags: ['LLM 응용', 'AI 에이전트', 'RAG 시스템'],
   },
   {
@@ -71,52 +71,36 @@ export default function ServicesPage() {
         </div>
       </section>
 
-      {/* Services Grid */}
-      <section className="bg-[#080808] pb-24">
-        <div className="absolute top-0 left-0 right-0 hidden" />
+      <section className="signature-services bg-[#080808] pb-24">
         <div className="mx-auto max-w-7xl px-6 lg:px-8 pt-10">
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="bk-services-list">
             {SERVICES.map((s, idx) => (
-              <div key={s.title} className="glass-card rounded-2xl p-7 group relative overflow-hidden hover:border-blue-500/20 transition-all duration-500">
-                {/* 호버 시 배경 글로우 */}
-                <div className={`absolute -top-8 -right-8 w-32 h-32 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${
-                  idx % 3 === 0 ? 'bg-blue-500/15' : idx % 3 === 1 ? 'bg-purple-500/15' : 'bg-cyan-500/15'
-                }`} />
-                
-                <div className="relative">
-                  <s.Icon className="h-8 w-8 text-brand-blue" aria-hidden />
-                  <h3 className={`mt-4 text-lg font-bold text-white transition-colors duration-300 ${
-                    idx % 3 === 0 ? 'group-hover:text-blue-400' : idx % 3 === 1 ? 'group-hover:text-purple-400' : 'group-hover:text-cyan-400'
-                  }`}>{s.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-white/35 group-hover:text-white/45 transition-colors">{s.desc}</p>
-                  <div className="mt-5 flex flex-wrap gap-1.5">
+              <article key={s.title} className={`bk-service${idx === 0 ? ' bk-service-featured' : ''}`}>
+                <div className="bk-service-heading">
+                  <span className="bk-service-number">{String(idx + 1).padStart(2, '0')}</span>
+                  <s.Icon className="h-6 w-6" aria-hidden />
+                  <h3>{s.title}</h3>
+                </div>
+                <div>
+                  <p>{s.desc}</p>
+                  <div className="bk-service-tags">
                     {s.tags.map(t => (
-                      <span key={t} className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-0.5 text-[11px] text-white/30 group-hover:border-white/[0.12] group-hover:text-white/40 transition-all">{t}</span>
+                      <span key={t}>{t}</span>
                     ))}
                   </div>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
 
-          {/* CTA */}
-          <div className="mt-16 rounded-2xl border border-blue-500/15 bg-blue-500/5 p-10 text-center relative overflow-hidden group">
-            {/* 배경 애니메이션 */}
-            <div className="absolute inset-0 opacity-30">
-              <div className="absolute top-0 left-0 w-[300px] h-[300px] rounded-full bg-blue-500/10 blur-[80px] animate-pulse-glow" />
-              <div className="absolute bottom-0 right-0 w-[250px] h-[250px] rounded-full bg-purple-500/8 blur-[60px] animate-float" style={{animationDelay: '1s'}} />
-            </div>
-            
-            <div className="relative">
+          <div className="bk-services-cta">
+            <div>
               <h2 className="text-3xl font-black text-white">어떤 도움이 필요하세요?</h2>
               <p className="mt-3 text-white/35">구체적인 내용을 공유해주시면 무료로 상담드립니다.</p>
-              <Link
-                to="/contact"
-                className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-8 py-3.5 text-sm font-semibold text-black hover:bg-blue-50 hover:scale-105 transition-all duration-300 shadow-lg shadow-blue-500/20"
-              >
-                무료 상담 신청 →
-              </Link>
             </div>
+            <Link to="/contact" className="bk-btn bk-btn-primary">
+              무료 상담 신청 →
+            </Link>
           </div>
         </div>
       </section>

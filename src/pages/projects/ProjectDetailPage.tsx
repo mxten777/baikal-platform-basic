@@ -8,6 +8,8 @@ import { useProject } from '@/features/projects/useProjects'
 import { formatDate } from '@/utils/date'
 import { SITE_URL } from '@/lib/constants'
 import { markdownSanitizeSchema } from '@/lib/markdown'
+import { getApprovedProjectImage, isApprovedProjectImage } from '@/lib/projectImages'
+import { isApprovedContentLink } from '@/lib/approvedContentMedia'
 
 export default function ProjectDetailPage() {
   const { slug = '' } = useParams<{ slug: string }>()
@@ -56,13 +58,14 @@ export default function ProjectDetailPage() {
     ?.map((m) => m.content)
     .filter(Boolean) ?? []
   const hasDescription = Boolean(project.description?.trim())
+  const approvedImage = getApprovedProjectImage(project.slug)
 
   return (
     <>
       <SEOHead
         title={project.meta_title ?? project.title}
         description={project.meta_desc ?? project.subtitle ?? undefined}
-        ogImage={project.og_image_url ?? project.thumbnail_url ?? undefined}
+        ogImage={approvedImage}
         canonical={`/projects/${project.slug}`}
         structuredData={structuredData}
         type="article"
@@ -93,9 +96,9 @@ export default function ProjectDetailPage() {
           )}
 
           {/* Links */}
-          {(project.demo_url || project.repo_url) && (
+          {(isApprovedContentLink(project.demo_url) || isApprovedContentLink(project.repo_url)) && (
             <div className="mt-6 flex flex-wrap gap-3">
-              {project.demo_url && (
+              {project.demo_url && isApprovedContentLink(project.demo_url) && (
                 <a
                   href={project.demo_url}
                   target="_blank"
@@ -105,7 +108,7 @@ export default function ProjectDetailPage() {
                   데모 보기 <span className="transition-transform group-hover:translate-x-0.5">↗</span>
                 </a>
               )}
-              {project.repo_url && (
+              {project.repo_url && isApprovedContentLink(project.repo_url) && (
                 <a
                   href={project.repo_url}
                   target="_blank"
@@ -120,11 +123,13 @@ export default function ProjectDetailPage() {
         </header>
 
         {/* Thumbnail */}
-        {project.thumbnail_url && (
+        {approvedImage && (
           <div className="mb-8 overflow-hidden rounded-2xl">
             <img
-              src={project.thumbnail_url}
+              src={approvedImage}
               alt={project.title}
+              width={1600}
+              height={1000}
               className="w-full object-cover opacity-80"
             />
           </div>
@@ -137,6 +142,14 @@ export default function ProjectDetailPage() {
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[[rehypeSanitize, markdownSanitizeSchema]]}
+                components={{
+                  img: ({ src, alt, title }) => isApprovedProjectImage(project.slug, src)
+                    ? <img src={src} alt={alt ?? ''} title={title} loading="lazy" />
+                    : null,
+                  a: ({ href, children, title }) => isApprovedContentLink(href)
+                    ? <a href={href} title={title}>{children}</a>
+                    : <>{children}</>,
+                }}
               >
                 {project.description}
               </ReactMarkdown>

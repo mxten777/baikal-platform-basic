@@ -1,0 +1,136 @@
+/* Public-scoped adaptations of DB.INFO design-tokens.css, dbi-ui.css and
+   public-site.css, plus baikal-info-hub's editorial page-header treatment. */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('/fonts/Manrope-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.public-site {
+  --dbi-navy-900: #071426;
+  --dbi-navy-800: #142b46;
+  --dbi-navy-600: #2c4666;
+  --dbi-blue-600: #3478c2;
+  --dbi-blue-700: #255c99;
+  --dbi-blue-300: #9cc4ee;
+  --dbi-cool: #e9eff5;
+  --dbi-canvas: #f8fafc;
+  --dbi-white: #ffffff;
+  --dbi-text: #142b46;
+  --dbi-text-subtle: #475569;
+  --dbi-text-on-navy: #cbd5e1;
+  --dbi-border: #e2e8f0;
+  --dbi-input-border: #7b8ba3;
+  --dbi-radius-control: 6px;
+  --dbi-radius-card: 8px;
+  --dbi-max-width: 1280px;
+  --dbi-gutter: 16px;
+  --dbi-header-height: 64px;
+  --dbi-fs-h1: 32px;
+  --dbi-fs-h2: 26px;
+  --dbi-fs-h3: 19px;
+  --dbi-fs-body: 16px;
+  --dbi-section-y: 36px;
+  --dbi-grid-gap: 16px;
+
+  --bk-sans: Manrope, 'SUIT Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --bk-ink: var(--dbi-navy-900);
+  --bk-ink-2: var(--dbi-navy-800);
+  --bk-text: var(--dbi-navy-900);
+  --bk-text-2: var(--dbi-text);
+  --bk-line: var(--dbi-border);
+  --bk-mist: var(--dbi-canvas);
+  --bk-radius: var(--dbi-radius-control);
+}
+
+@media (min-width: 640px) {
+  .public-site { --dbi-gutter: 24px; --dbi-section-y: 56px; --dbi-grid-gap: 24px; }
+}
+@media (min-width: 768px) {
+  .public-site { --dbi-fs-h1: 40px; --dbi-fs-h2: 30px; --dbi-fs-h3: 20px; --dbi-fs-body: 17px; --dbi-section-y: 64px; }
+}
+@media (min-width: 1024px) {
+  .public-site { --dbi-gutter: 32px; --dbi-header-height: 72px; --dbi-section-y: 80px; --dbi-fs-h1: 48px; --dbi-fs-h2: 32px; --dbi-fs-h3: 22px; --dbi-fs-body: 18px; }
+}
+@media (min-width: 1280px) {
+  .public-site { --dbi-fs-h1: 52px; }
+}
+
+/* DB.INFO container, controls and navigation, adapted to the Baikal header. */
+.public-site .pub-container {
+  width: min(100% - 2 * var(--dbi-gutter), var(--dbi-max-width));
+  margin-inline: auto;
+  padding-inline: 0;
+}
+.public-site .bk-header-inner {
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--dbi-header-height);
+}
+.public-site .bk-mobile-nav-row {
+  min-height: 56px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.public-site .bk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--dbi-radius-control);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.public-site .bk-btn-sm { min-height: 44px; padding: 0 16px; font-size: 14px; }
+.public-site .bk-btn-lg { min-height: 54px; padding: 0 24px; }
+.public-site .bk-btn-line { border-color: var(--bk-line-strong); }
+.public-site .bk-btn-line:hover { border-color: var(--bk-text); }
+.public-site .bk-btn-ghost { border-color: #5b7192; color: #fff; }
+.public-site .bk-btn-ghost:hover { background: var(--dbi-navy-800); border-color: var(--dbi-blue-300); }
+.public-site .bk-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+.public-site .public-route-content .glass-card {
+  border: 1px solid var(--dbi-border);
+  border-radius: var(--dbi-radius-card);
+}
+.public-site .bk-footer-heading { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.4; }
+.public-site .bk-footer-link { min-height: 44px; }
+.public-site .bk-footer-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.public-site .bk-footer-bottom { border-top-color: var(--dbi-navy-600); }
+
+/* Info hub's ruled editorial heading, with the Baikal blue accent. */
+.premium-home .bk-tier-label {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--bk-line);
+}
+.premium-home .bk-tier-label::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 64px;
+  height: 2px;
+  background: var(--bk-blue);
+}
+.premium-home .bk-lit-mark {
+  font-family: var(--bk-sans);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.premium-home .bk-lit-mark b { font-weight: 700; }

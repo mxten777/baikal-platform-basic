@@ -46,7 +46,7 @@ const AI_STEPS = [
 
 export default function BusinessSection() {
   return (
-    <section className="bk-section bg-white" aria-labelledby="business-title">
+    <section className="bk-section signature-business" aria-labelledby="business-title">
       <div className="pub-container">
         <p className="bk-kicker">
           <b>01</b> Business &amp; Products
@@ -64,6 +64,14 @@ export default function BusinessSection() {
               <span>사업 및 솔루션 전체 보기</span>
               <ArrowRight aria-hidden />
             </Link>
+            <img
+              src="/images/brand/signature-data-wave.webp"
+              alt=""
+              width={1774}
+              height={887}
+              loading="lazy"
+              className="signature-business-image"
+            />
           </div>
 
           <div className="lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">

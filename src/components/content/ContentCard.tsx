@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom'
+import { useState } from 'react'
 import type { Content } from '@/types/models'
 import { CONTENT_TYPES_KO } from '@/lib/constants'
 import { formatDateShort } from '@/utils/date'
 import { cn } from '@/utils/cn'
+import ContentImage from '@/components/content/ContentImage'
+import { isApprovedContentImage, isApprovedContentLink, isApprovedContentVideo } from '@/lib/approvedContentMedia'
 
 interface ContentCardProps {
   content: Content
@@ -34,6 +37,25 @@ const LAB_PATH: Partial<Record<string, string>> = {
   research: 'research',
 }
 
+function ReelsMedia({ src }: { src: string | null }) {
+  const [failed, setFailed] = useState(false)
+  if (!src) return <p className="px-4 pt-4 text-sm text-slate-600">영상 공개 준비 중입니다.</p>
+
+  return (
+    <div className="aspect-[9/16] overflow-hidden bg-slate-100">
+      {!failed ? (
+        <video src={src} controls playsInline preload="metadata" className="h-full w-full object-cover"
+          onError={() => setFailed(true)} />
+      ) : (
+        <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-slate-600">
+          <span>동영상을 불러올 수 없습니다.</span>
+          <a href={src} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline">원본 영상 열기</a>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function ContentCard({ content, variant = 'default', className }: ContentCardProps) {
   const labPath = LAB_PATH[content.content_type]
   const href = labPath
@@ -41,10 +63,16 @@ export default function ContentCard({ content, variant = 'default', className }:
     : `/content/${content.slug}`
 
   const isReels = content.content_type === 'reels'
-  const reelsInstagramUrl = isReels ? (content.source_raw?.instagram_url as string | undefined) || null : null
-  const reelsYoutubeUrl = isReels ? (content.source_raw?.youtube_url as string | undefined) || null : null
+  const thumbnail = isApprovedContentImage(content.thumbnail_url) ? content.thumbnail_url : undefined
+  const instagramUrl = isReels ? content.source_raw?.instagram_url : null
+  const youtubeUrl = isReels ? content.source_raw?.youtube_url : null
+  const reelsInstagramUrl = typeof instagramUrl === 'string' && isApprovedContentVideo(instagramUrl) ? instagramUrl : null
+  const reelsYoutubeUrl = typeof youtubeUrl === 'string' && isApprovedContentVideo(youtubeUrl) ? youtubeUrl : null
   const isExternal = ['rss', 'x_post', 'instagram', 'youtube', 'external_link'].includes(content.content_type)
     && !!content.source_url
+  const externalAllowed = isExternal && isApprovedContentLink(content.source_url) &&
+    (!['instagram', 'youtube'].includes(content.content_type) ||
+      isApprovedContentVideo(content.source_url) || isApprovedContentImage(content.source_url))
   const dot = CHANNEL_DOT[content.content_type] ?? 'bg-slate-400'
   const linkProps = isExternal
     ? { href: content.source_url ?? href, target: '_blank', rel: 'noopener noreferrer' }
@@ -53,13 +81,11 @@ export default function ContentCard({ content, variant = 'default', className }:
   if (variant === 'compact') {
     return (
       <div className={cn('flex gap-3 py-3 border-b border-white/[0.06] last:border-0', className)}>
-        {content.thumbnail_url && (
-          <img
-            src={content.thumbnail_url}
-            alt={content.title}
-            className="h-14 w-20 flex-shrink-0 rounded-lg object-cover opacity-70"
-            loading="lazy"
-          />
+        {thumbnail && (
+          <div className="h-14 w-20 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">
+            <ContentImage key={thumbnail} src={thumbnail} alt={content.title}
+              width={80} height={56} className="h-full w-full object-cover" />
+          </div>
         )}
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
@@ -69,7 +95,7 @@ export default function ContentCard({ content, variant = 'default', className }:
             </span>
           </div>
           <p className="mt-1 text-sm font-medium text-white/70 line-clamp-2 leading-snug">
-            <a {...linkProps}>{content.title}</a>
+            {isExternal && !externalAllowed ? content.title : <a {...linkProps}>{content.title}</a>}
           </p>
           {content.published_at && (
             <p className="mt-0.5 text-xs text-white/20">{formatDateShort(content.published_at)}</p>
@@ -82,21 +108,7 @@ export default function ContentCard({ content, variant = 'default', className }:
   if (isReels) {
     return (
       <div className={cn('glass-card group overflow-hidden rounded-2xl', className)}>
-        <div className="overflow-hidden bg-black" style={{ aspectRatio: '9/16' }}>
-          {content.source_url ? (
-            <video
-              src={content.source_url}
-              controls
-              playsInline
-              preload="metadata"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="h-full w-full flex items-center justify-center">
-              <span className="text-4xl" style={{ color: '#8b5cf6', filter: 'drop-shadow(0 0 12px #8b5cf6)' }}>▶</span>
-            </div>
-          )}
-        </div>
+        <ReelsMedia key={content.source_url ?? 'empty'} src={isApprovedContentVideo(content.source_url) ? content.source_url ?? null : null} />
         <div className="px-4 pt-3 pb-4">
           <div className="flex items-center gap-1.5 mb-2">
             <span className="h-1.5 w-1.5 rounded-full bg-violet-500 flex-shrink-0" />
@@ -137,7 +149,7 @@ export default function ContentCard({ content, variant = 'default', className }:
     )
   }
 
-  if (!content.thumbnail_url) {
+  if (!thumbnail) {
     // 썸네일이 없는 콘텐츠는 빈 이미지 영역 없이 텍스트 중심 카드로 표시한다.
     return (
       <div className={cn('glass-card group self-start overflow-hidden rounded-2xl border-l-4 !border-l-brand-blue', className)}>
@@ -150,7 +162,7 @@ export default function ContentCard({ content, variant = 'default', className }:
           </div>
 
           <h3 className="mt-4 line-clamp-3 break-keep text-xl font-bold leading-snug text-brand-heading transition-colors group-hover:text-brand-blue">
-            {isExternal ? (
+            {isExternal && !externalAllowed ? content.title : isExternal ? (
               <a href={content.source_url ?? '#'} target="_blank" rel="noopener noreferrer">
                 {content.title}
               </a>
@@ -180,13 +192,8 @@ export default function ContentCard({ content, variant = 'default', className }:
 
   return (
     <div className={cn('glass-card group overflow-hidden rounded-2xl', className)}>
-      <div className="aspect-video overflow-hidden bg-white/[0.03]">
-        <img
-          src={content.thumbnail_url}
-          alt={content.title}
-          className="h-full w-full object-cover opacity-80 transition-all duration-500 group-hover:opacity-95 group-hover:scale-[1.03]"
-          loading="lazy"
-        />
+      <div className="aspect-video overflow-hidden bg-slate-100">
+        <ContentImage key={thumbnail} src={thumbnail} alt={content.title} className="h-full w-full object-cover" />
       </div>
 
       <div className="p-7">
@@ -199,7 +206,7 @@ export default function ContentCard({ content, variant = 'default', className }:
         </div>
 
         <h3 className="mt-4 text-xl font-bold leading-snug text-white/80 line-clamp-2 transition-colors group-hover:text-white">
-          {isExternal ? (
+          {isExternal && !externalAllowed ? content.title : isExternal ? (
             <a href={content.source_url ?? '#'} target="_blank" rel="noopener noreferrer">
               {content.title}
             </a>

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import SEOHead from '@/components/seo/SEOHead'
 import { supabase } from '@/lib/supabase'
 import { MEDIA_BUCKET as BUCKET } from '@/lib/constants'
+import ContentImage from '@/components/content/ContentImage'
+import { isApprovedContentDocument, isApprovedContentImage } from '@/lib/approvedContentMedia'
 const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg']
 const PDF_EXT = 'pdf'
 
@@ -46,9 +48,9 @@ export default function MediaPage() {
           const ext = f.name.split('.').pop()?.toLowerCase() ?? ''
           const { data: urlData } = supabase.storage.from(BUCKET).getPublicUrl(f.name)
           const displayName = nameMap[f.name] ?? f.name
-          if (IMAGE_EXTS.includes(ext)) {
+          if (IMAGE_EXTS.includes(ext) && isApprovedContentImage(urlData.publicUrl)) {
             imgs.push({ name: displayName, url: urlData.publicUrl })
-          } else if (ext === PDF_EXT) {
+          } else if (ext === PDF_EXT && isApprovedContentDocument(urlData.publicUrl)) {
             pdfFiles.push({ name: displayName, url: urlData.publicUrl, isPdf: true })
           }
         }
@@ -65,7 +67,7 @@ export default function MediaPage() {
       <SEOHead title="미디어" description="바이칼시스템즈 미디어 허브" canonical="/media" />
 
       {/* Hero */}
-      <section className="relative bg-[#080808] py-20 overflow-hidden">
+      <section className="signature-compact-hero relative bg-[#080808] py-20 overflow-hidden">
         <div className="absolute inset-0 grid-bg opacity-60" />
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
         <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
@@ -101,7 +103,7 @@ export default function MediaPage() {
             ) : images.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-24 text-center">
                 <span className="mb-4 text-sm font-semibold uppercase tracking-widest text-brand-blue">Images</span>
-                <p className="text-white/30">등록된 이미지가 없습니다</p>
+                <p className="text-white/30">공개 가능한 이미지가 없습니다</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -114,11 +116,11 @@ export default function MediaPage() {
                     className="group block overflow-hidden rounded-2xl bg-white/[0.04] border border-white/[0.06] hover:border-white/[0.14] transition-colors"
                   >
                     <div className="aspect-video overflow-hidden">
-                      <img
+                      <ContentImage
+                        key={img.url}
                         src={img.url}
                         alt={img.name}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        loading="lazy"
+                        className="h-full w-full object-cover"
                       />
                     </div>
                     <p className="truncate px-3 py-2.5 text-xs text-white/60">{img.name}</p>

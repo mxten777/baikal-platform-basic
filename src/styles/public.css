@@ -53,8 +53,8 @@
 }
 .public-site .pub-body {
   @apply text-brand-ink;
-  font-size: 16px;
-  line-height: 1.7;
+  font-size: 15px;
+  line-height: 1.75;
   word-break: keep-all;
 }
 .public-site .pub-small {
@@ -111,7 +111,7 @@
 
 .public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) .glass-card:not(.pub-on-dark *) {
   border-color: #e2e8f0;
-  border-radius: 4px;
+  border-radius: var(--bk-radius);
   background: #fff;
   box-shadow: none;
   backdrop-filter: none;
@@ -150,8 +150,8 @@
 }
 
 .public-site .public-route-content > div p:not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]) {
-  font-size: 16px;
-  line-height: 1.7;
+  font-size: 15px;
+  line-height: 1.75;
 }
 
 .public-site .public-route-content > div [class*="border-white/"] {
@@ -164,7 +164,7 @@
 
 .public-site .public-route-content > div .glass-card {
   border-color: #e2e8f0;
-  border-radius: 4px;
+  border-radius: var(--bk-radius);
   background: #fff;
   box-shadow: none;
   backdrop-filter: none;
@@ -172,18 +172,18 @@
 
 .public-site .public-route-content .glass-card,
 .public-site .public-route-content :is(div, article, a)[class*="rounded-2xl"] {
-  border-radius: 4px;
+  border-radius: var(--bk-radius);
 }
 
 .public-site .public-route-content a[class*="rounded-full"],
 .public-site .public-route-content button[class*="rounded-full"] {
   min-height: 44px;
-  border-radius: 4px !important;
+  border-radius: var(--bk-radius) !important;
 }
 
 .public-site .public-route-content [class*="text-[10px]"],
 .public-site .public-route-content [class*="text-[11px]"] {
-  font-size: 12px !important;
+  font-size: 13px !important;
 }
 
 .public-site .public-route-content h1 {
@@ -225,7 +225,7 @@
 
   .public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) p:not(.pub-on-dark *):not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]),
   .public-site .public-route-content > div p:not(.section-label):not(.pub-eyebrow):not([class*="text-[10px]"]):not([class*="text-[11px]"]):not([class~="text-xs"]) {
-    font-size: 17px;
+    font-size: 16px;
   }
 }
 
@@ -236,8 +236,8 @@
   }
 
   .public-site .public-route-content > section:not(:first-child):not(.pub-on-dark) {
-    padding-top: 3rem;
-    padding-bottom: 3rem;
+    padding-top: 40px;
+    padding-bottom: 40px;
   }
 }
 

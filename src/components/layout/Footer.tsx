@@ -35,8 +35,7 @@ const COLUMNS: { title: string; links: { to: string; label: string }[] }[] = [
     title: '회사',
     links: [
       { to: '/about', label: '회사 소개' },
-      { to: '/contact', label: '사업 문의' },
-      { to: '/privacy', label: '개인정보 관련 문의' },
+      { to: '/privacy', label: '개인정보 처리방침' },
     ],
   },
 ]
@@ -85,7 +84,7 @@ export default function Footer() {
             ))}
             <div className="col-span-2 sm:col-span-3 lg:col-span-1">
               <p className="bk-footer-heading">Social</p>
-              <ul className="mt-4 grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-1 lg:gap-0 lg:space-y-0.5">
+              <ul className="mt-4 grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-2 lg:gap-x-4">
                 {SOCIALS.map(s => (
                   <li key={s.label}>
                     <a href={s.href} target="_blank" rel="noopener noreferrer" className="bk-footer-link group gap-1.5">
@@ -129,9 +128,6 @@ export default function Footer() {
 
         <div className="bk-footer-bottom flex flex-col gap-3 border-t border-white/10 py-6 text-[13px] text-[rgb(226_232_244/0.5)] sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} 바이칼시스템즈. All rights reserved.</p>
-          <Link to="/privacy" className="inline-flex min-h-[32px] items-center hover:text-white">
-            개인정보 관련 문의
-          </Link>
         </div>
       </div>
     </footer>

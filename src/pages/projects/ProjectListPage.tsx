@@ -131,12 +131,9 @@ export default function ProjectListPage() {
           </div>
 
           {/* Result Count */}
-          {!isLoading && (
-            <p className="mb-6 text-xs text-white/25">
-              {filtered.length}개 프로젝트
-              {totalPages > 1 && ` · ${page} / ${totalPages} 페이지`}
-            </p>
-          )}
+          <p className={`mb-6 text-xs text-white/25${isLoading ? ' invisible' : ''}`} aria-hidden={isLoading}>
+            {isLoading ? '\u00a0' : `${filtered.length}개 프로젝트${totalPages > 1 ? ` · ${page} / ${totalPages} 페이지` : ''}`}
+          </p>
 
           {/* Projects Grid */}
           {isLoading ? (
@@ -146,9 +143,9 @@ export default function ProjectListPage() {
               ))}
             </div>
           ) : paged.length > 0 ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="bk-project-grid grid grid-cols-1 gap-5 sm:grid-cols-2">
               {paged.map(project => (
-                <ProjectCard key={project.id} project={project} />
+                <ProjectCard key={project.id} project={project} priority={project.slug === 'baikalsys-website'} className={`bk-project-card${project.slug === 'baikalsys-website' ? ' bk-project-lead' : ''}`} />
               ))}
             </div>
           ) : (

@@ -10,21 +10,32 @@ function telemetry(pathname = '/') {
   const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   let options
   let sent = 0
-  let stopped = 0
   let cleared = 0
   const sentry = {
     init: value => { options = value },
-    browserTracingIntegration: () => ({}), replayIntegration: () => ({}),
+    browserTracingIntegration: () => ({ name: 'BrowserTracing' }),
+    replayIntegration: () => { throw Error('Replay must not be initialized') },
     makeFetchTransport: () => ({ send: async () => { sent++; return { statusCode: 200 } }, flush: async () => true }),
     getCurrentScope: () => ({ clearBreadcrumbs: () => { cleared++ } }),
-    getReplay: () => ({ stop: async () => { stopped++ } }),
+    getReplay: () => { throw Error('Replay must not be accessed') },
   }
   const exports = {}
   const window = { location: { pathname } }
   vm.runInNewContext(js, { exports, require: () => sentry, window, mockEnv: { VITE_SENTRY_DSN: 'local-mock' } })
   exports.initSentry()
-  return { exports, options, window, stats: () => ({ sent, stopped, cleared }) }
+  return { exports, options, window, stats: () => ({ sent, cleared }) }
 }
+
+test('screen replay is disabled while error and performance monitoring remain enabled', () => {
+  const { options } = telemetry()
+  assert.equal(options.integrations.length, 1)
+  assert.equal(options.integrations[0].name, 'BrowserTracing')
+  assert.equal(options.tracesSampleRate, 0.1)
+  assert.equal(options.replaysSessionSampleRate, 0)
+  assert.equal(options.replaysOnErrorSampleRate, 0)
+  assert.equal(options.sendDefaultPii, false)
+  assert.notEqual(options.beforeSend({ message: 'ordinary error' }), null)
+})
 
 for (const path of ['/contact', '/contact/', '/admin/inquiries', '/admin/inquiries/test-id']) {
   test(`all telemetry stays excluded after inquiry visit: ${path}`, async () => {
@@ -37,7 +48,6 @@ for (const path of ['/contact', '/contact/', '/admin/inquiries', '/admin/inquiri
     await transport.send([{}, [['replay_event', { text: 'LOCAL-PRIVATE' }]]])
     assert.equal(ctx.stats().sent, 1)
     ctx.exports.protectInquiryTelemetry()
-    assert.equal(ctx.stats().stopped, 1)
     assert.equal(ctx.stats().cleared, 1)
     assert.equal(ctx.options.beforeBreadcrumb({ message: 'LOCAL-PRIVATE' }), null)
     assert.equal(ctx.options.beforeSendTransaction({ spans: ['LOCAL-PRIVATE'] }), null)
@@ -70,7 +80,7 @@ test('privacy page and form use a single server policy, without an unapproved 36
   assert.match(form, /to="\/privacy"/)
   assert.match(form, /policy\.version/)
   assert.match(read('../src/App.tsx'), /path="\/privacy"/)
-  assert.match(read('../src/components/layout/Footer.tsx'), /to: '\/privacy'/)
+  assert.match(read('../src/components/layout/Footer.tsx'), /to: '\/privacy', label: '개인정보 처리방침'/)
   for (const p of ['../src/features/inquiries/inquiryService.ts', '../supabase/functions/_shared/inquiries.ts']) {
     assert.match(read(p), /privacyText/)
     assert.doesNotMatch(read(p), /retentionDays:\s*365/)

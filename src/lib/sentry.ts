@@ -10,14 +10,13 @@ function isInquirySession() {
 export function protectInquiryTelemetry() {
   if (!isInquirySession()) return
   Sentry.getCurrentScope().clearBreadcrumbs()
-  void Sentry.getReplay()?.stop()
 }
 
 /**
  * Sentry 초기화
  *
  * - `VITE_SENTRY_DSN` 환경변수가 설정된 경우에만 활성화 (개발 환경 기본 비활성)
- * - 트랜잭션 샘플링 10%, 세션 리플레이는 에러 발생 시에만 캡처
+ * - 트랜잭션 샘플링 10%, 세션 리플레이 비활성화
  * - PII(개인정보) 자동 수집 비활성화
  */
 export function initSentry() {
@@ -32,20 +31,14 @@ export function initSentry() {
     environment: import.meta.env.MODE,
     release: import.meta.env.VITE_APP_RELEASE as string | undefined,
 
-    integrations: [
-      Sentry.browserTracingIntegration(),
-      Sentry.replayIntegration({
-        maskAllText: false,
-        blockAllMedia: false,
-      }),
-    ],
+    integrations: [Sentry.browserTracingIntegration()],
 
     // 성능 모니터링 — 10% 샘플링
     tracesSampleRate: 0.1,
 
-    // 세션 리플레이 — 정상 세션 0%, 에러 발생 세션 100%
+    // 세션 리플레이 비활성화
     replaysSessionSampleRate: 0,
-    replaysOnErrorSampleRate: 1.0,
+    replaysOnErrorSampleRate: 0,
 
     // 추적 대상 URL — Supabase API 호출까지
     tracePropagationTargets: [

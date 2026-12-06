@@ -21,7 +21,7 @@ export default function ArticleListPage() {
       <SEOHead title={config.title} description={`바이칼시스템즈 ${config.title}`} canonical={config.canonical} />
 
       {/* Hero */}
-      <section className="relative bg-[#080808] pt-32 pb-20 overflow-hidden">
+      <section className="signature-compact-hero relative bg-[#080808] pt-32 pb-20 overflow-hidden">
         <div className="absolute inset-0 grid-bg opacity-60" />
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
         
@@ -58,7 +58,7 @@ export default function ArticleListPage() {
               {data?.data.map(c => <ContentCard key={c.id} content={c} />)}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-32 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
               <span className="mb-4 text-sm font-semibold uppercase tracking-widest text-brand-blue">Baikal Lab</span>
               <p className="text-white/30 mb-6">{config.title}을(를) 준비 중입니다</p>
               <div className="flex items-center gap-3">

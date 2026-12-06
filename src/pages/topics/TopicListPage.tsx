@@ -21,7 +21,7 @@ export default function TopicListPage() {
       <SEOHead title="토픽" description="바이칼시스템즈 AI 기술 주제 허브" canonical="/topics" />
 
       {/* Hero */}
-      <section className="relative bg-[#080808] py-20 overflow-hidden">
+      <section className="signature-compact-hero relative bg-[#080808] py-20 overflow-hidden">
         <div className="absolute inset-0 grid-bg opacity-60" />
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
         <div className="relative mx-auto max-w-7xl px-6 lg:px-8">

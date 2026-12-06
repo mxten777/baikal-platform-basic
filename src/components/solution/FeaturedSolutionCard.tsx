@@ -20,10 +20,10 @@ export default function FeaturedSolutionCard({ solution }: Props) {
               <span className="bk-dot" style={{ background: 'var(--bk-safe)' }} aria-hidden />
               {solution.category} · 파트너 솔루션
             </p>
-            <h2 id="partner-solution-title" className="mt-4 text-[40px] font-[650] leading-[1.05] tracking-[-0.045em] text-[var(--bk-text)] md:text-[52px]">
+            <h2 id="partner-solution-title" className="signature-partner-title mt-4 text-[var(--bk-text)]">
               {solution.name}
             </h2>
-            <p className="mt-6 text-[19px] font-semibold leading-[1.5] tracking-[-0.028em] text-[var(--bk-text)] [text-wrap:balance] md:text-[21px]">
+            <p className="signature-partner-tagline mt-4 font-semibold text-[var(--bk-text)] [text-wrap:balance]">
               {solution.tagline}
             </p>
             <p className="bk-body mt-4">{solution.description}</p>

@@ -4,6 +4,17 @@ import { test } from 'node:test'
 import vm from 'node:vm'
 import ts from 'typescript'
 
+const imageExports = {}
+vm.runInNewContext(ts.transpileModule(
+  readFileSync(new URL('../src/lib/projectImages.ts', import.meta.url), 'utf8'),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS } },
+).outputText, { exports: imageExports })
+const mediaExports = {}
+vm.runInNewContext(ts.transpileModule(
+  readFileSync(new URL('../src/lib/approvedContentMedia.ts', import.meta.url), 'utf8'),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS } },
+).outputText, { exports: mediaExports, URL })
+
 function render(project, options = {}) {
   const compiled = ts.transpileModule(
     readFileSync(new URL('../src/pages/projects/ProjectDetailPage.tsx', import.meta.url), 'utf8'),
@@ -24,6 +35,8 @@ function render(project, options = {}) {
     '@/utils/date': { formatDate: value => value },
     '@/lib/constants': { SITE_URL: 'https://example.test' },
     '@/lib/markdown': { markdownSanitizeSchema: { test: true } },
+    '@/lib/projectImages': imageExports,
+    '@/lib/approvedContentMedia': mediaExports,
   }
   const exports = {}
   vm.runInNewContext(compiled.outputText, {
@@ -53,6 +66,39 @@ const base = {
   status: 'active', tech_stack: ['React'], created_at: '2026-01-01',
 }
 
+test('project cards show only the approved Baikal project image', () => {
+  const compiled = ts.transpileModule(
+    readFileSync(new URL('../src/components/project/ProjectCard.tsx', import.meta.url), 'utf8'),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
+  )
+  const jsx = (type, props) => ({ type, props })
+  const modules = {
+    'react/jsx-runtime': { jsx, jsxs: jsx },
+    'react-router-dom': { Link: 'link' },
+    '@/utils/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
+    '@/lib/projectImages': imageExports,
+  }
+  const exports = {}
+  vm.runInNewContext(compiled.outputText, {
+    exports,
+    require(name) {
+      assert.ok(Object.hasOwn(modules, name), `Unexpected import: ${name}`)
+      return modules[name]
+    },
+  })
+  const renderCard = project => nodes(exports.default({ project }))
+  const ownSite = { ...base, slug: 'baikalsys-website' }
+  assert.equal(renderCard(ownSite).find(n => n.type === 'img').props.src, '/images/brand/baikal-project-website.webp')
+  assert.equal(renderCard({ ...ownSite, thumbnail_url: 'https://example.test/screen.png' }).find(n => n.type === 'img').props.src, '/images/brand/baikal-project-website.webp')
+  assert.equal(renderCard({ ...base, thumbnail_url: 'https://example.test/screen.png' }).filter(n => n.type === 'img').length, 0)
+  assert.equal(renderCard(base).filter(n => n.type === 'img').length, 0)
+  assert.equal(renderCard(ownSite).find(n => n.type === 'link').props.to, '/projects/baikalsys-website')
+  assert.equal(renderCard(ownSite).find(n => n.type === 'img').props.loading, 'lazy')
+  const priorityImage = nodes(exports.default({ project: ownSite, priority: true })).find(n => n.type === 'img')
+  assert.equal(priorityImage.props.loading, 'eager')
+  assert.equal(priorityImage.props.fetchPriority, 'high')
+})
+
 for (const description of [null, '', '   ', '## Overview\n\nVerified **implementation**.']) {
   for (const image of [false, true]) {
     for (const links of [false, true]) {
@@ -72,7 +118,11 @@ for (const description of [null, '', '   ', '## Overview\n\nVerified **implement
           assert.equal(markdown[0].props.remarkPlugins[0], 'gfm')
           assert.equal(markdown[0].props.rehypePlugins[0][0], 'sanitize')
         }
-        assert.equal(all.filter(n => n.type === 'img').length, Number(image))
+        assert.equal(all.filter(n => n.type === 'img').length, 0)
+        assert.equal(all.find(n => n.type === 'seo').props.ogImage, undefined)
+        if (markdown.length) {
+          assert.equal(markdown[0].props.components.img({ src: 'https://example.test/screen.png' }), null)
+        }
         for (const url of [project.demo_url, project.repo_url].filter(Boolean)) {
           const matches = all.filter(n => n.type === 'a' && n.props.href === url)
           assert.equal(matches.length, 1)
@@ -88,6 +138,18 @@ for (const description of [null, '', '   ', '## Overview\n\nVerified **implement
     }
   }
 }
+
+test('project detail permits the approved image only for its matching project', () => {
+  const src = '/images/brand/baikal-project-website.webp'
+  const tree = render({ ...base, slug: 'baikalsys-website', description: '![site](/images/brand/baikal-project-website.webp)', og_image_url: 'https://example.test/unknown.png' })
+  const all = nodes(tree)
+  assert.equal(all.find(n => n.type === 'img').props.src, src)
+  assert.equal(all.find(n => n.type === 'seo').props.ogImage, src)
+  const image = all.find(n => n.type === 'markdown').props.components.img
+  assert.equal(image({ src, alt: 'site' }).props.src, src)
+  assert.equal(image({ src: 'https://example.test/unknown.png' }), null)
+  assert.equal(imageExports.isApprovedProjectImage('example', src), false)
+})
 
 test('existing related content, archived status and launch date remain visible', () => {
   const tree = render({

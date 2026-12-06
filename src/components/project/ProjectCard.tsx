@@ -1,19 +1,28 @@
 import { Link } from 'react-router-dom'
 import type { Project } from '@/types/models'
 import { cn } from '@/utils/cn'
+import { getApprovedProjectImage } from '@/lib/projectImages'
 
 interface ProjectCardProps {
   project: Project
   className?: string
+  priority?: boolean
 }
 
-export default function ProjectCard({ project, className }: ProjectCardProps) {
+export default function ProjectCard({ project, className, priority = false }: ProjectCardProps) {
+  const image = getApprovedProjectImage(project.slug)
   return (
     <Link
       to={`/projects/${project.slug}`}
       className={cn('group block overflow-hidden rounded-xl border border-brand-line bg-white transition-colors hover:border-brand-blue/40', className)}
     >
-      <div className="flex items-center justify-between border-b border-brand-line px-5 py-3">
+      {image && (
+        <div className="bk-project-image">
+          <img src={image} alt="" width={1600} height={1000}
+            loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} />
+        </div>
+      )}
+      <div className="bk-project-meta flex items-center justify-between border-b border-brand-line px-5 py-3">
         <span className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-blue">
           {project.category}
         </span>
@@ -23,7 +32,7 @@ export default function ProjectCard({ project, className }: ProjectCardProps) {
           </span>
         )}
       </div>
-      <div className="p-5 sm:p-7">
+      <div className="bk-project-content p-5 sm:p-7">
         <h3 className="text-lg sm:text-xl font-bold leading-snug text-white/85 line-clamp-2 transition-colors duration-300 group-hover:text-white">
           {project.title}
         </h3>

@@ -4,6 +4,8 @@ import { useContents } from '@/features/contents/useContents'
 import { CONTENT_TYPES_KO } from '@/lib/constants'
 import { formatDateShort } from '@/utils/date'
 import type { Content } from '@/types/models'
+import ContentImage from '@/components/content/ContentImage'
+import { isApprovedContentImage } from '@/lib/approvedContentMedia'
 
 const LAB_PATH: Partial<Record<string, string>> = {
   article: 'articles',
@@ -83,13 +85,10 @@ export default function ContentSection() {
                 </h3>
               </div>
               <div className="flex flex-col lg:col-span-5 lg:pt-8">
-                {lead.thumbnail_url && (
-                  <img
-                    src={lead.thumbnail_url}
-                    alt=""
-                    loading="lazy"
-                    className="mb-5 mt-6 aspect-[16/9] w-full rounded-[2px] object-cover lg:mt-0"
-                  />
+                {lead.thumbnail_url && isApprovedContentImage(lead.thumbnail_url) && (
+                  <div className="mb-5 mt-6 aspect-[16/9] overflow-hidden rounded-[2px] lg:mt-0">
+                    <ContentImage key={lead.thumbnail_url} src={lead.thumbnail_url} alt="" className="h-full w-full object-cover" />
+                  </div>
                 )}
                 {lead.summary && <p className="bk-body mt-4 line-clamp-4 lg:mt-0">{lead.summary}</p>}
                 <span className="bk-link mt-5" aria-hidden>

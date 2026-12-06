@@ -23,12 +23,18 @@ export function configuration(env: Env) {
     }
   } catch { /* Invalid policy must leave intake closed. */ }
   const origin = env('INQUIRY_ALLOWED_ORIGIN') || ''
+  const privacyVersion = env('PRIVACY_POLICY_VERSION')?.trim()
+  const privacyText = env('PRIVACY_POLICY_TEXT')
+  const publicPrivacy = env('PRIVACY_POLICY_APPROVED') === 'true' && /^https:\/\/[^/]+$/.test(origin) &&
+    privacyVersion && privacyText?.trim()
+    ? { version: privacyVersion, privacyText }
+    : undefined
   const policyPublished = env('INQUIRY_POLICY_APPROVED') === 'true' && Boolean(policy) &&
     /^https:\/\/[^/]+$/.test(origin)
   const enabled = env('CONTACT_INTAKE_ENABLED') === 'true' && policyPublished &&
     Boolean(env('TURNSTILE_SECRET_KEY')) && Boolean(env('TURNSTILE_SITE_KEY')) &&
     (env('INQUIRY_HMAC_KEY')?.length ?? 0) >= 32
-  return { enabled, policyPublished, policy, origin }
+  return { enabled, policyPublished, policy, publicPrivacy, origin }
 }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -114,6 +120,12 @@ export function createSubmitHandler(env: Env, rpc: Rpc, send: Fetch = fetch) {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
       if (!['GET', 'POST'].includes(req.method)) throw new InquiryError('METHOD_NOT_ALLOWED', 405)
       if (req.method === 'GET') {
+        if (new URL(req.url).searchParams.get('scope') === 'privacy') {
+          if (config.publicPrivacy) return response({ success: true, data: config.publicPrivacy }, 200)
+          if (env('PRIVACY_POLICY_APPROVED') !== undefined) throw new InquiryError('POLICY_NOT_PUBLISHED', 503)
+          if (!config.policyPublished || !config.policy) throw new InquiryError('POLICY_NOT_PUBLISHED', 503)
+          return response({ success: true, data: { version: config.policy.version, privacyText: config.policy.privacyText } }, 200)
+        }
         if (!config.policyPublished || !config.policy) throw new InquiryError('POLICY_NOT_PUBLISHED', 503)
         return response({ success: true, data: {
           version: config.policy.version, text: config.policy.text, privacyText: config.policy.privacyText,

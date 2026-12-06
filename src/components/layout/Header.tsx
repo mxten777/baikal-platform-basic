@@ -98,7 +98,7 @@ export default function Header() {
       data-scrolled={scrolled || menuOpen}
       className="bk-header fixed inset-x-0 top-0 z-[9999] bg-[var(--bk-ink)]"
     >
-      <div className="pub-container flex h-16 items-center justify-between gap-6 lg:h-[72px]">
+      <div className="pub-container bk-header-inner flex h-16 items-center justify-between gap-6 lg:h-[76px]">
         <Link to="/" className="flex shrink-0 items-center gap-4" aria-label="바이칼시스템즈 홈">
           <img
             src="/images/baikal_logo_white_tight.png"
@@ -111,27 +111,27 @@ export default function Header() {
         </Link>
 
         {/* 데스크톱 내비게이션 */}
-        <nav aria-label="주요 메뉴" className="hidden h-full items-center gap-7 lg:flex xl:gap-9">
+        <nav aria-label="주요 메뉴" className="bk-desktop-nav hidden h-full items-center gap-7 lg:flex xl:gap-9">
           {NAV.map(item => {
             const active = isActive(item, pathname)
 
             if (!item.children) {
               return (
-                <NavLink key={item.to} to={item.to} className="bk-nav-link" aria-current={active ? 'page' : undefined}>
+                <Link key={item.to} to={item.to} className="bk-nav-link" aria-current={active ? 'page' : undefined}>
                   {item.label}
-                </NavLink>
+                </Link>
               )
             }
 
             return (
               <div key={item.to} className="group relative h-full">
-                <NavLink to={item.to} className="bk-nav-link" aria-current={active ? 'page' : undefined}>
+                <Link to={item.to} className="bk-nav-link" aria-current={active ? 'page' : undefined}>
                   {item.label}
                   <ChevronDown
                     className="h-3.5 w-3.5 opacity-60 transition-transform duration-200 group-hover:rotate-180 group-focus-within:rotate-180"
                     aria-hidden
                   />
-                </NavLink>
+                </Link>
                 <div className="invisible absolute left-1/2 top-full w-56 -translate-x-1/2 pt-2 opacity-0 transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
                   <div className="bk-dropdown overflow-hidden py-1.5">
                     {item.children.map(child => (
@@ -188,10 +188,10 @@ export default function Header() {
                 if (!item.children) {
                   return (
                     <li key={item.to}>
-                      <NavLink to={item.to} className="bk-mobile-nav-row" aria-current={active ? 'page' : undefined}>
+                      <Link to={item.to} className="bk-mobile-nav-row" aria-current={active ? 'page' : undefined}>
                         {idx}
                         {item.label}
-                      </NavLink>
+                      </Link>
                     </li>
                   )
                 }

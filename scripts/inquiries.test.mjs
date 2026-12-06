@@ -31,7 +31,7 @@ const request = (body, key = crypto.randomUUID(), ip = '127.0.0.1') => new Reque
     'Idempotency-Key': key, 'x-real-ip': ip }, body: JSON.stringify(body),
 })
 
-function browserService(response, enabled = true) {
+function browserService(response, enabled = true, onFetch = () => {}) {
   const text = readFileSync(new URL('../src/features/inquiries/inquiryService.ts', import.meta.url), 'utf8')
     .replaceAll('import.meta.env', 'mockEnv')
   const js = ts.transpileModule(text, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
@@ -39,7 +39,7 @@ function browserService(response, enabled = true) {
   vm.runInNewContext(js, {
     exports, require: () => ({ supabase: {} }), AbortSignal,
     mockEnv: { VITE_CONTACT_INTAKE_ENABLED: enabled ? 'true' : 'false', VITE_SUPABASE_URL: 'http://local.invalid' },
-    fetch: async () => response,
+    fetch: async (url, init) => { onFetch(url, init); return response },
   })
   return exports
 }
@@ -59,10 +59,16 @@ test('browser API validates policy and receipt shapes, HTTP status, and disabled
   const malformed = browserService(new Response('internal details'))
   await assert.rejects(malformed.submitInquiry({}, 'mock'), /접수 응답을 확인하지 못했습니다/)
   await assert.rejects(browserService(null, false).submitInquiry({}, 'mock'), /확정 전에는/)
+  let privacyRequest
   const publishedOnly = browserService(Response.json({ success: true, data: {
-    version: 'approved-local', text: 'Approved local consent', privacyText: 'Approved local privacy',
-  } }), false)
+    version: 'approved-local', privacyText: 'Approved local privacy',
+  } }), false, (url, init) => { privacyRequest = { url, init } })
   assert.equal((await publishedOnly.fetchPrivacyPolicy()).privacyText, 'Approved local privacy')
+  assert.equal(privacyRequest.url, 'http://local.invalid/functions/v1/submit-inquiry?scope=privacy')
+  assert.equal(privacyRequest.init.credentials, 'omit')
+  await assert.rejects(browserService(Response.json({ success: true, data: {
+    version: 'approved-local', privacyText: ' ',
+  } }), false).fetchPrivacyPolicy(), /정책을 불러오지 못했습니다/)
   const noCaptcha = browserService(Response.json({ success: true, data: {
     version: 'approved-local', text: 'Approved local consent', privacyText: 'Approved local privacy',
   } }))
@@ -133,6 +139,29 @@ test('isolated PostgreSQL + Edge inquiry contract', async t => {
   }
   const handler = createSubmitHandler(env, rpc, captcha)
   try {
+    await t.test('independent privacy publication requires explicit complete approval without enabling intake', async () => {
+      const base = { INQUIRY_ALLOWED_ORIGIN: 'https://local.example', CONTACT_INTAKE_ENABLED: 'false' }
+      const get = origin => new Request('https://local.example/submit?scope=privacy', { headers: { origin } })
+      const make = extra => createSubmitHandler(key => ({ ...base, ...extra })[key], () => { throw Error('Must not call DB') })
+      const candidate = { PRIVACY_POLICY_VERSION: 'local-privacy', PRIVACY_POLICY_TEXT: 'TEST ONLY' }
+      for (const extra of [candidate, { ...candidate, PRIVACY_POLICY_APPROVED: 'false' },
+        { ...candidate, PRIVACY_POLICY_TEXT: ' ', PRIVACY_POLICY_APPROVED: 'true' }]) {
+        const response = await make(extra)(get('https://local.example'))
+        assert.equal(response.status, 503)
+        assert.ok(!(await response.text()).includes('TEST ONLY'))
+      }
+      const approved = make({ ...candidate, PRIVACY_POLICY_APPROVED: 'true' })
+      assert.deepEqual((await (await approved(get('https://local.example'))).json()).data,
+        { version: 'local-privacy', privacyText: 'TEST ONLY' })
+      assert.equal((await approved(get('https://evil.example'))).status, 403)
+      assert.equal((await approved(request(input()))).status, 503)
+      const invalidOrigin = make({ ...candidate, PRIVACY_POLICY_APPROVED: 'true', INQUIRY_ALLOWED_ORIGIN: 'http://local.example' })
+      assert.equal((await invalidOrigin(get('http://local.example'))).status, 503)
+      const separate = make({ ...candidate, PRIVACY_POLICY_APPROVED: 'true' })
+      assert.equal((await separate(new Request('https://local.example/submit', {
+        headers: { origin: 'https://local.example' },
+      }))).status, 503)
+    })
     await t.test('approved policy publishes before intake without CAPTCHA, HMAC, DB or provider calls', async () => {
       const config = key => ({
         ...settings, CONTACT_INTAKE_ENABLED: 'false', TURNSTILE_SECRET_KEY: '',
@@ -147,6 +176,15 @@ test('isolated PostgreSQL + Edge inquiry contract', async t => {
       assert.deepEqual((await result.json()).data, {
         version: policy.version, text: policy.text, privacyText: policy.privacyText, siteKey: '',
       })
+      const privacyOnly = await closed(new Request('https://local.example/submit?scope=privacy', {
+        headers: { origin: 'https://local.example' },
+      }))
+      assert.deepEqual((await privacyOnly.json()).data, { version: policy.version, privacyText: policy.privacyText })
+      const noFallback = createSubmitHandler(key => key === 'PRIVACY_POLICY_APPROVED' ? 'false' : config(key),
+        () => { throw Error('Must not call DB') })
+      assert.equal((await noFallback(new Request('https://local.example/submit?scope=privacy', {
+        headers: { origin: 'https://local.example' },
+      }))).status, 503)
       const post = await closed(request(input()))
       assert.equal(post.status, 503)
       assert.equal((await post.json()).error.code, 'INTAKE_DISABLED')

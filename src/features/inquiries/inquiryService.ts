@@ -34,10 +34,10 @@ const endpoint = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-inqui
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
-async function publicRequest(init: RequestInit): Promise<unknown> {
+async function publicRequest(init: RequestInit, url = endpoint): Promise<unknown> {
   if (init.method !== 'GET' && !intakeEnabled) throw new Error('개인정보 정책·접수 설정 확정 전에는 웹 접수를 사용할 수 없습니다.')
   let r: Response
-  try { r = await fetch(endpoint, { ...init, credentials: 'omit', signal: AbortSignal.timeout(15000) }) }
+  try { r = await fetch(url, { ...init, credentials: 'omit', signal: AbortSignal.timeout(15000) }) }
   catch { throw new Error('접수 여부를 확인하지 못했습니다. 입력을 바꾸지 않고 같은 접수를 재시도하거나 이메일로 문의해 주세요.') }
   let body: unknown
   try { body = await r.json() }
@@ -61,8 +61,12 @@ async function fetchPublishedPolicy(): Promise<InquiryPolicy> {
     siteKey: typeof policy.siteKey === 'string' ? policy.siteKey : '' }
 }
 export async function fetchPrivacyPolicy(): Promise<PrivacyPolicy> {
-  const { version, privacyText } = await fetchPublishedPolicy()
-  return { version, privacyText }
+  const policy = await publicRequest({ method: 'GET' }, `${endpoint}?scope=privacy`)
+  if (!isRecord(policy) || typeof policy.version !== 'string' || !policy.version.trim() ||
+    typeof policy.privacyText !== 'string' || !policy.privacyText.trim()) {
+    throw new Error('승인된 개인정보 정책을 불러오지 못했습니다.')
+  }
+  return { version: policy.version, privacyText: policy.privacyText }
 }
 export async function fetchInquiryPolicy(): Promise<InquiryPolicy> {
   const policy = await fetchPublishedPolicy()
